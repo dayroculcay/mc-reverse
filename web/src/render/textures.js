@@ -166,6 +166,11 @@ const TILES = {
     const glint = (x - y === 3 || x - y === 4) && x > 3 && x < 11;
     return glint ? [240, 250, 255, 200] : [0, 0, 0, 0 * rng()];
   }),
+  sandstone: (rng) => new Pixels().fill((x, y) => {
+    // Layered pale sandstone: horizontal bands, a darker seam every 5 rows.
+    const band = y % 5 === 4 ? 0.82 : 1 + Math.sin(y * 1.3) * 0.03;
+    return shade(PALETTE.sand, band * (0.95 + rng() * 0.06) * 0.97);
+  }),
   tall_grass: (rng) => {
     const p = new Pixels().fill(() => [0, 0, 0, 0]);
     for (let b = 0; b < 7; b++) {
@@ -205,6 +210,7 @@ export const BLOCK_FACES = {
   snow: ['snow', 'snow', 'snow'],
   glass: ['glass', 'glass', 'glass'],
   ice: ['ice', 'ice', 'ice'],
+  sandstone: ['sandstone', 'sandstone', 'sandstone'],
   tall_grass: ['tall_grass', 'tall_grass', 'tall_grass'],
   dandelion: ['dandelion', 'dandelion', 'dandelion'],
   poppy: ['poppy', 'poppy', 'poppy'],

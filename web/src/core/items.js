@@ -28,6 +28,7 @@ export const ITEMS = Object.freeze({
   dandelion: block(B.DANDELION),
   poppy: block(B.POPPY),
   cornflower: block(B.CORNFLOWER),
+  sandstone: block(B.SANDSTONE),
   coal: material(),
   raw_iron: material(),
   flint: material(),

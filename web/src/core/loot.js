@@ -24,6 +24,7 @@ const TABLES = {
     if (rng() < 0.005) out.push({ item: 'apple', count: 1 }); // oak leaves only in MC
     return out;
   },
+  [B.SANDSTONE]: one('sandstone'),
   [B.DANDELION]: one('dandelion'),
   [B.POPPY]: one('poppy'),
   [B.CORNFLOWER]: one('cornflower'),
