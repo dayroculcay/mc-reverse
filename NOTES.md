@@ -577,6 +577,8 @@ All of the motion comes from MC's `world/timeline/Timelines.OVERWORLD_DAY` and t
   fog picks up a little of it. MC uses a separate `SUNRISE_SUNSET_COLOR` track for a similar effect;
   its colours aren't copied.
 - Night fades to deep blue instead of black.
+- The sun is drawn in warm yellows with normal (not additive) blending, so it stays yellow
+  instead of washing out to white against a bright sky.
 - The F3 panel shows the time of day, day number and moon phase.
 
 ---
