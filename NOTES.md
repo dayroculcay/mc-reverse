@@ -558,3 +558,57 @@ can apply the same actions for each player. The stack carried by the mouse is `p
 | Mouse | Opening a screen releases the mouse; closing re-captures it | Same. The pause screen doesn't appear while the inventory is open. Closing with E re-captures the mouse straight away; closing with Esc shows click-to-play, because browsers don't treat Esc as a user gesture. |
 
 The screen's look (dark rounded panel, tooltips) is the demo's own design.
+
+---
+
+## 5. Stage 7: local-network multiplayer (web demo)
+
+**How MC splits the work.** The client simulates its own player's movement and reports the
+result every tick (`ServerboundMovePlayerPacket`). The server is authoritative for everything
+else: blocks, items, health, inventory, commands. It accepts movement reports after checks in
+`server/network/ServerGamePacketListenerImpl.handleMovePlayer`. The demo uses the same split:
+- **Host:** `web/tools/server.mjs` runs the one real `Simulation`.
+- **Browsers:** each runs `RemoteSim` (`web/src/client/net.js`), which steps only its own player
+  locally and mirrors the rest from the host.
+
+**Movement checks** (`web/src/core/serverMove.js`), each from `handleMovePlayer`:
+
+| MC behaviour | Detail | Demo |
+|---|---|---|
+| Pending teleport | `awaitingPositionFromClient` / `awaitingTeleport`: after a server teleport (`ClientboundPlayerPositionPacket`), moves are ignored until the client sends `ServerboundAcceptTeleportationPacket` with the matching id | Every report carries `tp` = the last teleport id the client applied; mismatched reports are ignored. `/tp`, respawn and rejected moves all go through `Simulation.teleportPlayer`. |
+| "moved too quickly" | (moved distance² − expected distance²) > **100** (300 when gliding), scaled by up to 5 queued packets; the server teleports the player back | > 100 → snap back (expected = last accepted movement) |
+| Jump detection | Server-side `onGround && !packet.onGround && dy > 0` → `jumpFromGround()` (exhaustion, statistics) | Same; emits `jump` for hunger and sound |
+| "moved wrongly" | The server moves the player's box with collision; if it ends > **0.0625** (squared) from the reported position, it rejects when the move collides with something new. The vertical part of that error is always zeroed (`if (yDist > -0.5 \|\| yDist < 0.5)` is always true), and creative players are exempt. | x/z error > 0.0625 and the target box overlaps a block → snap back; creative exempt |
+| Fall damage | `doCheckFallDamage(clientDelta…, packet.onGround)` accumulates fall distance from the *reported* movement; moving upwards resets it | Same, including water landings |
+| Hunger from movement | `checkMovementStatistics` → sprint/swim exhaustion | Same rates as §4.5, from the reported movement |
+
+**Protocol** (JSON over a WebSocket at `/ws`, 20 Hz):
+- **Client → host:**
+  - `hello {name, version}`
+  - `tick {tp, x, y, z, yaw, pitch, onGround, sprinting, crouching, flying, horizontalCollision, input}` every client tick
+  - `command {req, line}`, `chat {text}`, `inv {action}`, `respawn`
+- **Host → client:**
+  - `welcome`: seed, time, all block edits, your full state, other players
+  - `state`: every tick. Time, public fields of all players, item entities, your private fields
+    (inventory, health, food…), and the tick's events (block changes, breaks, hurts, pickups, your teleports)
+  - `commandResult {req, ok, message}`, `chat {from, text}`, `left {id}`
+- **Block changes** are sent as edits: each browser generates terrain itself from the seed, so only
+  changes travel over the network (welcome sends all edits so far; afterwards the per-tick
+  `blockChanged` events).
+- **Interpolation:** remote players and items are drawn between the last two host states. Each
+  browser plays its own footsteps from local physics and skips the host's copies.
+
+**Security and robustness choices (demo):**
+- **Listening:** `npm start` listens on 127.0.0.1 only; `npm run lan` opens it to the network.
+- **Origin check:** the WebSocket handshake rejects any `Origin` whose host differs from the page's
+  own host, so other websites can't connect.
+- **Limits:** messages are capped at 1 MiB, text frames only, client masking required (RFC 6455).
+  Names must match `[A-Za-z0-9_-]{1,16}`; chat and commands are truncated to 256 characters.
+  A client's queued ticks are capped at 20.
+- **Saving:** the world (seed, time, edits) and each player by name are written atomically to
+  `web/saves/world-<seed>.json` every 30 s and on Ctrl+C. Players resume where they left.
+
+**Known limits:**
+- No lag compensation for breaking blocks: the host checks reach against its latest position for you.
+- A browser tab in the background stops its game loop (`requestAnimationFrame` pauses), so that
+  player freezes in place for others until the tab is shown again.

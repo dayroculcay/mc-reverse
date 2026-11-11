@@ -12,22 +12,61 @@ import { Chat } from './client/chat.js';
 import { InventoryScreen } from './client/inventoryScreen.js';
 import { INVENTORY_SIZE } from './core/inventory.js';
 import { itemDef } from './core/items.js';
+import { connect, RemoteSim } from './client/net.js';
 
 const validInventory = (inv) => Array.isArray(inv) && inv.length === INVENTORY_SIZE
   && inv.every((s) => s === null || (itemDef(s?.item) && Number.isInteger(s.count) && s.count > 0));
 
 const params = new URLSearchParams(location.search);
-const seed = Number(params.get('seed') ?? 12345);
-const PLAYER_ID = 'local';
 const MAX_TICKS_PER_FRAME = 5;
 const SAVE_INTERVAL_MS = 10000;
+const loadRadius = Number(params.get('radius') ?? 8);
 
-if (params.has('fresh')) clearSave(seed);
-const save = loadSave(seed);
+/** Player name: ?name=..., else remembered in this browser, else a random one. */
+function playerName() {
+  const valid = (n) => typeof n === 'string' && /^[A-Za-z0-9_-]{1,16}$/.test(n);
+  let name = params.get('name');
+  try {
+    if (!valid(name)) name = localStorage.getItem('voxel-sandbox:name');
+    if (!valid(name)) name = `Player${Math.floor(Math.random() * 9000 + 1000)}`;
+    localStorage.setItem('voxel-sandbox:name', name);
+  } catch {
+    if (!valid(name)) name = `Player${Math.floor(Math.random() * 9000 + 1000)}`;
+  }
+  return name;
+}
 
-const sim = new Simulation({ seed, loadRadius: Number(params.get('radius') ?? 8), chunksPerTick: 3 });
-if (save) sim.world.importEdits(save.edits); // applied as chunks load
-const player = sim.addPlayer(PLAYER_ID, save ? { spawn: save.player, mode: save.player.mode } : {});
+// Join the host that served this page; fall back to single-player if there isn't one.
+let sim = null;
+let save = null;
+let PLAYER_ID = 'local';
+const netStatus = document.getElementById('net-status');
+if (!params.has('offline') && location.protocol.startsWith('http')) {
+  try {
+    const { ws, welcome } = await connect(`ws://${location.host}/ws`, playerName());
+    sim = new RemoteSim(ws, welcome, { loadRadius });
+    PLAYER_ID = welcome.id;
+  } catch {
+    sim = null; // no host: play offline
+  }
+}
+const networked = Boolean(sim);
+let seed;
+if (!networked) {
+  seed = Number(params.get('seed') ?? 12345);
+  if (params.has('fresh')) clearSave(seed);
+  save = loadSave(seed);
+  sim = new Simulation({ seed, loadRadius, chunksPerTick: 3 });
+  if (save) sim.world.importEdits(save.edits); // applied as chunks load
+  sim.addPlayer(PLAYER_ID, save ? { spawn: save.player, mode: save.player.mode } : {});
+} else seed = sim.world.seed;
+const player = sim.players.get(PLAYER_ID);
+const updateNetStatus = () => {
+  netStatus.textContent = networked
+    ? `Multiplayer: playing as ${player.name} on ${location.host} · ${sim.players.size} online`
+    : 'Single-player (no host found). Builds are saved in this browser; add ?fresh to start over.';
+};
+updateNetStatus();
 
 const canvas = document.getElementById('game');
 const renderer = new WorldRenderer(canvas, sim, PLAYER_ID);
@@ -35,6 +74,16 @@ const input = new InputController(canvas);
 const hud = new Hud(renderer.icons, player);
 const audio = new SoundEngine();
 const chat = new Chat({ sim, playerId: PLAYER_ID, input });
+if (networked) {
+  sim.onChat = (from, text) => {
+    chat.log(from ? `<${from}> ${text}` : text, from ? 'chat' : 'system');
+    updateNetStatus();
+  };
+  sim.onDisconnect = () => {
+    chat.log('Disconnected from the host. Reload the page to reconnect.', 'error');
+    hud.setHint('Disconnected from the host — reload to reconnect');
+  };
+}
 const inventoryScreen = new InventoryScreen({ sim, playerId: PLAYER_ID, icons: renderer.icons, input });
 if (save) {
   if (Number.isFinite(save.dayTime)) sim.dayTime = save.dayTime;
@@ -91,7 +140,7 @@ if (params.has('debug')) hud.showDebug = true;
 let dirty = false;
 let lastSave = performance.now();
 function saveNow() {
-  if (!dirty) return;
+  if (!dirty || networked) return; // the host saves multiplayer worlds
   const view = { yaw: input.yaw, pitch: input.pitch };
   if (writeSave(sim, player, view)) dirty = false;
   lastSave = performance.now();
@@ -127,6 +176,7 @@ function frame(now) {
   }
   if (ticks === MAX_TICKS_PER_FRAME) acc = 0; // too far behind: drop time rather than spiral
   if (ticks && input.active) dirty = true; // position changed
+  if (networked && sim.tick % 20 === 0 && ticks) updateNetStatus(); // keep the online count fresh
   if (now - lastSave > SAVE_INTERVAL_MS) saveNow();
 
   const view = input.active ? { yaw: input.yaw, pitch: input.pitch } : { yaw: player.yaw, pitch: player.pitch };

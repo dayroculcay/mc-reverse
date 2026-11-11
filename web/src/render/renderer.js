@@ -220,14 +220,26 @@ export class WorldRenderer {
   updatePlayerModels(alpha, view) {
     let index = 0;
     for (const [id, p] of this.sim.players) {
+      const colorIndex = (Number.isInteger(p.color) ? p.color : index) % ROVER_PALETTES.length;
       let model = this.playerModels.get(id);
+      if (model && model.colorIndex !== colorIndex) {
+        this.scene.remove(model.root);
+        model.dispose();
+        model = null;
+      }
       if (!model) {
-        model = new PlayerModel(ROVER_PALETTES[index % ROVER_PALETTES.length]);
+        model = new PlayerModel(ROVER_PALETTES[colorIndex]);
+        model.colorIndex = colorIndex;
         this.playerModels.set(id, model);
         this.scene.add(model.root);
       }
       index++;
       const local = id === this.playerId;
+      if (!local) model.setName(p.name ?? id);
+      if (p.dead && !local) {
+        model.root.visible = false;
+        continue;
+      }
       model.root.visible = !local || this.cameraMode !== 0;
       if (!model.root.visible) continue;
       model.update({

@@ -67,10 +67,14 @@ export class Chat {
       if (this.history.at(-1) !== text) this.history.push(text);
       if (text.startsWith('/')) {
         this.log(text, 'echo');
-        const result = this.sim.runCommand(this.playerId, text);
-        for (const line of result.message.split('\n')) this.log(line, result.ok ? 'ok' : 'error');
+        // Offline commands answer at once; networked ones return a promise.
+        Promise.resolve(this.sim.runCommand(this.playerId, text)).then((result) => {
+          for (const line of result.message.split('\n')) this.log(line, result.ok ? 'ok' : 'error');
+        });
+      } else if (this.sim.sendChat) {
+        this.sim.sendChat(text); // the host echoes it back to everyone
       } else {
-        this.log(`<${this.playerId}> ${text}`, 'chat');
+        this.log(`<${this.sim.players.get(this.playerId)?.name ?? this.playerId}> ${text}`, 'chat');
       }
     }
     this.close();

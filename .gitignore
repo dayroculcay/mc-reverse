@@ -9,3 +9,6 @@
 # OS / editor clutter
 .DS_Store
 node_modules/
+
+# Multiplayer host saves
+/web/saves/

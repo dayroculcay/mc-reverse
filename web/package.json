@@ -3,9 +3,10 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Simplified browser voxel sandbox based on notes from the decompiled 26.3 client (see ../NOTES.md).",
+  "description": "Simplified browser voxel sandbox with LAN multiplayer, based on notes from the decompiled 26.3 client (see ../NOTES.md).",
   "scripts": {
-    "start": "node tools/serve.mjs 8080",
+    "start": "node tools/server.mjs",
+    "lan": "node tools/server.mjs --lan",
     "test": "node --test test/",
     "preview": "node tools/preview.mjs"
   }

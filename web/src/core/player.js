@@ -63,6 +63,9 @@ export function createPlayer(id, { x = 0, y = 64, z = 0, mode = 'survival' } = {
     prevWalkAnimSpeed: 0,
     nextStep: 1,
     spawn: { x, y, z },
+    teleportId: 0, // bumped by host-side teleports; clients echo it back (MC awaitingTeleport)
+    color: 0, // palette index for the player model
+    name: id,
     gravity: PHYS.gravity, // per-player, like MC's GRAVITY attribute (/gravity)
     inventory: createInventory(DEFAULT_HOTBAR), // 36 slots, 0-8 = hotbar
     cursor: null, // stack held by the mouse in the inventory screen
@@ -242,7 +245,7 @@ export function blockBelow(world, p) {
   return world.getBlock(Math.floor(p.x), Math.floor(p.y - 0.5), Math.floor(p.z));
 }
 
-function touchingWater(world, p) {
+export function touchingWater(world, p) {
   const b = playerAABB(p);
   for (let x = Math.floor(b.minX + 0.001); x <= Math.floor(b.maxX - 0.001); x++) {
     for (let y = Math.floor(b.minY + 0.001); y <= Math.floor(b.maxY - 0.001); y++) {
@@ -415,7 +418,7 @@ export function swingProgress(p, alpha = 0) {
 }
 
 /** MC calculateEntityAnimation + WalkAnimationState.update. */
-function updateWalkAnimation(p) {
+export function updateWalkAnimation(p) {
   p.prevWalkAnimPos = p.walkAnimPos;
   p.prevWalkAnimSpeed = p.walkAnimSpeed;
   const dist = Math.hypot(p.x - p.prevX, p.z - p.prevZ);
