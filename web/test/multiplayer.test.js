@@ -104,6 +104,12 @@ test('two clients share one world through the host', async (t) => {
     await sleep(120);
   });
 
+  await t.test('pigs are part of the shared state', async () => {
+    assert.ok(Array.isArray(b.last().mobs));
+    const ids = (c) => c.last().mobs.map((m) => m.id).sort().join(',');
+    assert.equal(ids(a), ids(b), 'both clients see the same pigs');
+  });
+
   await t.test('private state (inventory, health) only goes to its owner', async () => {
     const s = b.last();
     assert.ok(Array.isArray(s.you.inventory) && s.you.health > 0);

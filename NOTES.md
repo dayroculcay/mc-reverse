@@ -581,6 +581,26 @@ All of the motion comes from MC's `world/timeline/Timelines.OVERWORLD_DAY` and t
   instead of washing out to white against a bright sky.
 - The F3 panel shows the time of day, day number and moon phase.
 
+### 4.9 Pigs: spawning and wandering
+
+`web/src/core/mobs.js`, drawn by `web/src/render/mobs.js`. The model is an original boxy design:
+pink body, square head with snout and nostrils, ears, curled tail.
+
+| Behaviour | MC source | Demo |
+|---|---|---|
+| Stats | `world/entity/animal/pig/Pig.createAttributes`: max health 10, movement speed **0.25**; the pig registers `WaterAvoidingRandomStrollGoal(this, 1.0)` | Same stats; 0.9 × 0.9 hitbox |
+| When to wander | `world/entity/ai/goal/RandomStrollGoal`: `DEFAULT_INTERVAL` = **120**, i.e. on average one new stroll every 120 ticks while idle | Same chance per tick |
+| Where to wander | `WaterAvoidingRandomStrollGoal.getPosition` → `world/entity/ai/util/LandRandomPos.getPos(mob, 15, 7)`: a land position up to **15** blocks away horizontally and **7** vertically, scored by `getWalkTargetValue` (animals prefer grass) | Up to 10 random tries in that box; standable, not water, grass preferred |
+| No cliffs | MC pathfinding refuses steps that drop more than `Mob.getMaxFallDistance()`; with no target that is the comfortable (safe) fall distance of **3** | Before each step the pig checks the column ahead; if the drop is > 3 blocks or into water, it gives up that walk. It hops onto 1-block steps (like `JumpControl`). In tests, pigs on a plateau with a 10-block drop never fell over 4,000 ticks. |
+| Spawning | `Animal.checkAnimalSpawnRules`: on a grass block with room above | When a chunk loads on the authoritative side, sometimes (12 %) a group of 2–3 spawns on grass. At most 30 are loaded; these limits are demo values. |
+| Movement and animation | `MoveControl` turns at most 90°/tick toward the target; legs use the quadruped walk cycle `cos(pos × 0.6662) × 1.4 × speed` | Same turn limit and leg cycle; the same physics as players (gravity 0.08, drag 0.91/0.98) |
+
+**Multiplayer:** only the host simulates pigs. Each `state` message lists them (id, position,
+yaw, walk animation); clients interpolate and draw them, so every player sees the same pigs.
+
+**Not included:** no combat, sounds, breeding, following players with carrots, or saving pigs (new
+ones spawn when the host restarts).
+
 ---
 
 ## 5. Stage 7: local-network multiplayer (web demo)

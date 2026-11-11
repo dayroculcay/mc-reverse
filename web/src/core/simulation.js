@@ -14,6 +14,7 @@ import { popResource, tickItem, mergeItems, pickUpItems } from './itemEntity.js'
 import { tickHealth, respawnPlayer, die } from './health.js';
 import { applyInventoryAction } from './inventoryActions.js';
 import { applyClientMove } from './serverMove.js';
+import { spawnPigsInChunk, tickMob } from './mobs.js';
 
 export class Simulation {
   constructor({ seed = 12345, generator, loadRadius = 6, chunksPerTick = 2 } = {}) {
@@ -26,6 +27,7 @@ export class Simulation {
     this.chunksPerTick = chunksPerTick;
     this.events = []; // events produced since the last drainEvents()
     this.items = new Map(); // dropped item entities by id (itemEntity.js)
+    this.mobs = new Map(); // pigs by id (mobs.js); simulated only where the world is authoritative
     this.world.on((e) => this.events.push(e));
   }
 
@@ -140,7 +142,8 @@ export class Simulation {
     let loaded = 0;
     for (const [, cx, cz] of missing) {
       if (loaded >= budget) break;
-      this.world.loadChunk(cx, cz);
+      const chunk = this.world.loadChunk(cx, cz);
+      if (!this.networked && this.spawnMobs !== false) spawnPigsInChunk(this.world, chunk, this.world.rng, this.mobs);
       loaded++;
     }
     return loaded;
@@ -210,6 +213,10 @@ export class Simulation {
       if (!tickItem(this.world, item)) this.items.delete(item.id);
     }
     mergeItems(this.items, this.tick);
+    for (const m of [...this.mobs.values()]) {
+      if (!this.world.isLoadedAt(Math.floor(m.x), Math.floor(m.z))) continue; // frozen in unloaded chunks
+      if (!tickMob(this.world, m, this.world.rng)) this.mobs.delete(m.id);
+    }
     for (const p of all) pickUpItems(this.items, p, this.events);
   }
 
