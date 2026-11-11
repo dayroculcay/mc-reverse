@@ -21,14 +21,15 @@ T or / opens the command line: `/help`, `/gamemode <survival|creative>`, `/tp <x
 `/attribute @s minecraft:gravity base set|get|reset`.
 If the browser refuses mouse capture, the game still starts: drag to look, click to break.
 
-Builds and your position are saved in this browser's localStorage (per seed) every 10 s and when you pause.
+Broken blocks drop items (survival, right tool) that you collect by walking over them; placing uses them up.
+Builds, inventory and your position are saved in this browser's localStorage (per seed) every 10 s and when you pause.
 
 Requires Node.js 18+ (no `npm install` needed; Three.js r170 is vendored in `vendor/`).
 
 ## Test
 
 ```
-npm test                 # 46 headless tests: physics, flight, breaking/placing, terrain, raycast, commands
+npm test                 # 57 headless tests: physics, flight, breaking/placing, drops/pickup, terrain, raycast, commands
 npm run preview -- 7     # ASCII map + cross-section of seed 7
 ```
 

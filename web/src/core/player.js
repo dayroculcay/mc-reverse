@@ -10,6 +10,7 @@
 import { PHYS, VOID_Y, SPRINT_WINDOW, FLY_TOGGLE_WINDOW } from './constants.js';
 import { blockDef, WATER } from './blocks.js';
 import { DEFAULT_HOTBAR } from './items.js';
+import { createInventory, HOTBAR_SIZE } from './inventory.js';
 
 const EPS = 1e-7;
 
@@ -55,7 +56,7 @@ export function createPlayer(id, { x = 0, y = 64, z = 0, mode = 'survival' } = {
     nextStep: 1,
     spawn: { x, y, z },
     gravity: PHYS.gravity, // per-player, like MC's GRAVITY attribute (/gravity)
-    hotbar: [...DEFAULT_HOTBAR],
+    inventory: createInventory(DEFAULT_HOTBAR), // 36 slots, 0-8 = hotbar
     slot: 0,
     target: null, // block under the crosshair (set by interaction.js)
     mining: { active: false, x: 0, y: 0, z: 0, progress: 0, ticks: 0 },
@@ -170,9 +171,13 @@ function backOffFromEdge(world, p, dx, dz) {
  * horizontal axis with the larger movement, then the other one. Step-up is
  * not needed because every block is a full cube taller than STEP_HEIGHT.
  */
-export function moveWithCollision(world, p, dx, dy, dz, events) {
-  if (dy <= 0) [dx, dz] = backOffFromEdge(world, p, dx, dz);
-  const box = playerAABB(p);
+/**
+ * Resolve a box's movement against solid blocks, one axis at a time: Y first,
+ * then the horizontal axis with the larger movement (MC Entity.collide /
+ * Direction.axisStepOrder). Returns the movement actually possible.
+ */
+export function collideBox(world, box, dx, dy, dz) {
+  box = { ...box };
   const boxes = boxesAround(world, box, dx, dy, dz);
   const order = Math.abs(dx) < Math.abs(dz) ? ['y', 'z', 'x'] : ['y', 'x', 'z'];
   const want = { x: dx, y: dy, z: dz };
@@ -182,6 +187,12 @@ export function moveWithCollision(world, p, dx, dy, dz, events) {
     got[axis] = clipAxis(axis, box, boxes, want[axis]);
     shift(box, axis, got[axis]);
   }
+  return got;
+}
+
+export function moveWithCollision(world, p, dx, dy, dz, events) {
+  if (dy <= 0) [dx, dz] = backOffFromEdge(world, p, dx, dz);
+  const got = collideBox(world, playerAABB(p), dx, dy, dz);
 
   p.x += got.x;
   p.y += got.y;
@@ -258,7 +269,7 @@ export function stepPlayer(world, p, input, events = []) {
   p.prevWalkDist = p.walkDist;
   p.yaw = input.yaw;
   p.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, input.pitch));
-  if (input.slot >= 0 && input.slot < p.hotbar.length) p.slot = input.slot;
+  if (input.slot >= 0 && input.slot < HOTBAR_SIZE) p.slot = input.slot;
 
   if (p.jumpDelay > 0) p.jumpDelay--;
 

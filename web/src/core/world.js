@@ -7,6 +7,7 @@ import { CHUNK_SIZE, WORLD_HEIGHT } from './constants.js';
 import { AIR, BLOCKS } from './blocks.js';
 import { Chunk, chunkKey, toChunkCoord, toLocal } from './chunk.js';
 import { TerrainGenerator } from './terrain.js';
+import { makeRng, deriveSeed } from './noise.js';
 
 const blockExists = (id) => Number.isInteger(id) && id >= 0 && id < BLOCKS.length;
 
@@ -17,6 +18,7 @@ export class World {
     this.chunks = new Map();
     this.edits = new Map(); // chunkKey -> Map(blockIndex -> id)
     this.listeners = new Set();
+    this.rng = makeRng(deriveSeed(this.seed, 'gameplay')); // loot rolls, drop scatter
   }
 
   /** Subscribe to world events. Returns an unsubscribe function. */

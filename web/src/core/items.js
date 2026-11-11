@@ -1,28 +1,49 @@
-// Items the player can hold. The demo has infinite blocks and three generic
-// tools so that mining speeds (BlockBehaviour.getDestroyProgress) can be tried
-// with and without the "correct tool".
+// Items the player can hold. Blocks place; tools mine faster; materials are
+// what some blocks drop (NOTES.md §4.3). maxStack follows MC (Item
+// DEFAULT_MAX_STACK_SIZE = 64, tools 1, snowballs 16).
 import * as B from './blocks.js';
 
+const block = (id) => ({ kind: 'block', block: id, maxStack: 64 });
+const tool = (toolType) => ({ kind: 'tool', toolType, speed: 4, maxStack: 1 }); // MC stone-tier speed
+const material = (maxStack = 64) => ({ kind: 'material', maxStack });
+
 export const ITEMS = Object.freeze({
-  pickaxe: { kind: 'tool', toolType: 'pickaxe', speed: 4 }, // MC stone-tier speed
-  shovel: { kind: 'tool', toolType: 'shovel', speed: 4 },
-  axe: { kind: 'tool', toolType: 'axe', speed: 4 },
-  grass: { kind: 'block', block: B.GRASS },
-  dirt: { kind: 'block', block: B.DIRT },
-  stone: { kind: 'block', block: B.STONE },
-  cobblestone: { kind: 'block', block: B.COBBLESTONE },
-  planks: { kind: 'block', block: B.PLANKS },
-  log: { kind: 'block', block: B.LOG },
-  leaves: { kind: 'block', block: B.LEAVES },
-  sand: { kind: 'block', block: B.SAND },
-  gravel: { kind: 'block', block: B.GRAVEL },
-  glass: { kind: 'block', block: B.GLASS },
-  snow: { kind: 'block', block: B.SNOW },
-  ice: { kind: 'block', block: B.ICE },
+  pickaxe: tool('pickaxe'),
+  shovel: tool('shovel'),
+  axe: tool('axe'),
+  grass: block(B.GRASS),
+  dirt: block(B.DIRT),
+  stone: block(B.STONE),
+  cobblestone: block(B.COBBLESTONE),
+  planks: block(B.PLANKS),
+  log: block(B.LOG),
+  leaves: block(B.LEAVES),
+  sand: block(B.SAND),
+  gravel: block(B.GRAVEL),
+  glass: block(B.GLASS),
+  snow: block(B.SNOW),
+  ice: block(B.ICE),
+  coal_ore: block(B.COAL_ORE),
+  iron_ore: block(B.IRON_ORE),
+  coal: material(),
+  raw_iron: material(),
+  flint: material(),
+  stick: material(),
+  apple: material(),
+  sapling: material(),
+  snowball: material(16),
 });
 
+/** Block id → item name for blocks that can be held. */
+export const BLOCK_ITEM = Object.freeze(Object.fromEntries(
+  Object.entries(ITEMS).filter(([, d]) => d.kind === 'block').map(([name, d]) => [d.block, name]),
+));
+
+/** Starting hotbar: [item, count]. Survival counts are real; creative never runs out. */
 export const DEFAULT_HOTBAR = Object.freeze([
-  'pickaxe', 'shovel', 'axe', 'grass', 'dirt', 'cobblestone', 'planks', 'log', 'glass',
+  ['pickaxe', 1], ['shovel', 1], ['axe', 1], ['grass', 64], ['dirt', 64],
+  ['cobblestone', 64], ['planks', 64], ['log', 64], ['glass', 64],
 ]);
 
 export const itemDef = (name) => (name ? ITEMS[name] ?? null : null);
+export const maxStack = (name) => itemDef(name)?.maxStack ?? 64;

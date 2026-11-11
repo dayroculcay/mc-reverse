@@ -10,6 +10,7 @@ import { toChunkCoord } from './chunk.js';
 import { GRASS, SAND } from './blocks.js';
 import { TIME_MARKERS } from './daytime.js';
 import { runCommand } from './commands.js';
+import { popResource, tickItem, mergeItems, pickUpItems } from './itemEntity.js';
 
 export class Simulation {
   constructor({ seed = 12345, generator, loadRadius = 6, chunksPerTick = 2 } = {}) {
@@ -21,6 +22,7 @@ export class Simulation {
     this.loadRadius = loadRadius;
     this.chunksPerTick = chunksPerTick;
     this.events = []; // events produced since the last drainEvents()
+    this.items = new Map(); // dropped item entities by id (itemEntity.js)
     this.world.on((e) => this.events.push(e));
   }
 
@@ -138,9 +140,27 @@ export class Simulation {
         continue;
       }
       stepPlayer(this.world, p, input, this.events);
+      const before = this.events.length;
       updateInteraction(this.world, p, input, p.lastInput, all, this.events);
+      for (let i = before; i < this.events.length; i++) {
+        const e = this.events[i];
+        if (e.type === 'blockBroken') for (const d of e.drops ?? []) this.spawnItem(popResource(e.x, e.y, e.z, d.item, d.count, this.world.rng));
+      }
       p.lastInput = input;
     }
+
+    // Dropped items: physics, merging, despawning, then pickup.
+    for (const item of [...this.items.values()]) {
+      if (!this.world.isLoadedAt(Math.floor(item.x), Math.floor(item.z))) continue; // frozen in unloaded chunks
+      if (!tickItem(this.world, item)) this.items.delete(item.id);
+    }
+    mergeItems(this.items, this.tick);
+    for (const p of all) pickUpItems(this.items, p, this.events);
+  }
+
+  spawnItem(entity) {
+    this.items.set(entity.id, entity);
+    return entity;
   }
 
   /** Take and clear the events produced since the last call. */
@@ -155,6 +175,7 @@ export class Simulation {
     return {
       tick: this.tick,
       players: [...this.players.values()].map((p) => structuredClone({ ...p, lastInput: undefined })),
+      items: [...this.items.values()].map((e) => ({ ...e })),
     };
   }
 }

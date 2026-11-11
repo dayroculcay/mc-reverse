@@ -9,6 +9,8 @@ import { skyLightFactor, skyColorFactor } from '../core/daytime.js';
 import { buildAtlas, buildCrackCanvases } from './textures.js';
 import { meshChunk } from './mesher.js';
 import { Particles } from './particles.js';
+import { Icons } from './icons.js';
+import { ItemEntityRenderer } from './itemEntities.js';
 
 const SKY = new THREE.Color(0x9cc8f0);
 const NIGHT_SKY = new THREE.Color(0x070b1c); // demo choice: MC's sky goes to black; a deep blue reads better
@@ -45,6 +47,7 @@ export class WorldRenderer {
 
     this.atlas = buildAtlas();
     const map = canvasTexture(this.atlas.canvas);
+    this.icons = new Icons(this.atlas);
     this.materials = {
       opaque: new THREE.MeshBasicMaterial({ map, vertexColors: true }),
       cutout: new THREE.MeshBasicMaterial({ map, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide }),
@@ -60,6 +63,7 @@ export class WorldRenderer {
 
     this.buildHighlight();
     this.particles = new Particles(this.scene, this.atlas, this.world);
+    this.itemEntities = new ItemEntityRenderer(this.scene, this.atlas, map, this.icons);
     this.bobbing = true; // view bobbing while walking (B toggles)
     this.bob = 0;
     this.resize();
@@ -219,6 +223,7 @@ export class WorldRenderer {
       this.light = light;
       for (const m of Object.values(this.materials)) m.color.setScalar(light);
       this.particles.points.material.color.setScalar(light);
+      this.itemEntities.setLight(light);
     }
     const skyNow = this.skyNow ?? (this.skyNow = new THREE.Color());
     skyNow.copy(NIGHT_SKY).lerp(SKY, skyColorFactor(this.sim.dayTime));
@@ -252,6 +257,7 @@ export class WorldRenderer {
     } else this.crack.visible = false;
 
     this.particles.update(dt);
+    this.itemEntities.update(this.sim.items, alpha);
     this.renderer.render(this.scene, this.camera);
   }
 

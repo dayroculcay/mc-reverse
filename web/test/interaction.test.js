@@ -19,7 +19,7 @@ function ticksToBreak(sim, p, world, slot, max = 400) {
   return Infinity;
 }
 
-const slotOf = (p, name) => p.hotbar.indexOf(name);
+const slotOf = (p, name) => p.inventory.findIndex((s) => s?.item === name);
 
 test('dirt breaks in ~15 ticks by hand (0.75 s)', () => {
   const { sim, p, world } = flatSim();
