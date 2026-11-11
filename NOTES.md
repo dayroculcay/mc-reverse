@@ -707,6 +707,26 @@ and the rain sound (looping filtered noise, muffled under a roof) are original.
 - **Not included:** thunder and lightning, snow in cold biomes, puddle splashes, rain putting out
   burning mobs.
 
+### 4.14 Structure: sandstone well
+
+Based on MC's desert well. The rarity and placement rules come from the code; **the block layout is
+the demo's own design** (a sandstone platform, a water basin, a low rim, four pillars and a flat
+roof), not a copy of the game's.
+
+| Behaviour | MC source | Demo |
+|---|---|---|
+| Rarity | `data/worldgen/placement/MiscOverworldPlacements.DESERT_WELL`: `RarityFilter.onAverageOnceEvery(1000)`, about **1 chunk in 1000** | Same seeded roll per chunk (tested: 40,000 chunks gave 1/1000 ± 30 %) |
+| Position | `InSquarePlacement.spread()`, then `PlacementUtils.HEIGHTMAP` and `OffsetPlacement.of(Direction.DOWN)`: a random spot in the chunk, on the top surface block | Random spot (kept 2 blocks from the chunk edge so the well never crosses chunks); top solid block, plants ignored |
+| Ground check | `BlockPredicate.allOf(matchesBlocks(SAND), volumeMatch(-2,-2,-2 … 2,-1,2, not air))`: the block is sand and the 5 × 5 area 1–2 below has no air | Same check, plus above sea level |
+| Biome | Only placed in desert biomes | The demo has no biomes, so any surface sand that passes the check can get one (mostly beaches) |
+
+- **New block:** sandstone (hardness 0.8 like `Blocks.SANDSTONE`, pickaxe needed for drops; original
+  texture), appended to the block registry.
+- **Nearest well on seed 12345:** x = 197, z = 281, roof at y = 54, about 343 blocks from spawn. Use
+  `/tp 197 56 281`.
+- **Multiplayer:** generation is chunk-local and seeded, so every client builds the identical well,
+  and changes to it sync like any other block edit (tested with two clients).
+
 ---
 
 ## 5. Stage 7: local-network multiplayer (web demo)

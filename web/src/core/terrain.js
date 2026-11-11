@@ -70,6 +70,8 @@ export class TerrainGenerator {
     this.oreSeed = deriveSeed(this.seed, 'features/ores');
     this.bedrockSeed = deriveSeed(this.seed, 'bedrock');
     this.plantSeed = deriveSeed(this.seed, 'features/plants');
+    this.wellSeed = deriveSeed(this.seed, 'features/well');
+    this.wellRarity = 1000; // MiscOverworldPlacements.DESERT_WELL: RarityFilter.onAverageOnceEvery(1000)
     this.grassPatches = n('grass_patches', { octaves: 2, scale: 40 });
     this.flowerPatches = n('flower_patches', { octaves: 2, scale: 28 });
     this.flowerKind = n('flower_kind', { octaves: 1, scale: 60 });
@@ -298,6 +300,48 @@ export class TerrainGenerator {
     }
   }
 
+  /** Is this chunk picked for a well? (rarity roll, like RarityFilter) Returns local x/z or null. */
+  wellCandidate(cx, cz) {
+    if (hash3(this.wellSeed, cx, 0, cz) * this.wellRarity >= 1) return null;
+    // InSquarePlacement.spread: a random spot in the chunk (kept 2 from the edge so the
+    // 5x5 well never crosses into a neighbour chunk).
+    return {
+      lx: 2 + Math.floor(hash3(this.wellSeed, cx, 1, cz) * (CHUNK_SIZE - 4)),
+      lz: 2 + Math.floor(hash3(this.wellSeed, cx, 2, cz) * (CHUNK_SIZE - 4)),
+    };
+  }
+
+  /**
+   * A small sandstone well (NOTES.md §4.14). Rarity and placement test follow
+   * MC's DESERT_WELL; the block layout is the demo's own design.
+   */
+  placeWell(chunk) {
+    const spot = this.wellCandidate(chunk.cx, chunk.cz);
+    if (!spot) return false;
+    const { lx, lz } = spot;
+    // HEIGHTMAP then OffsetPlacement.of(DOWN): the top solid block (plants don't count).
+    let y = WORLD_HEIGHT - 2;
+    while (y > 0 && !B.blockDef(chunk.get(lx, y, lz)).solid) y--;
+    // BlockPredicate: that block is sand, and the 5x5 volume 1-2 below it has no air.
+    if (chunk.get(lx, y, lz) !== B.SAND || y <= SEA_LEVEL) return false;
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = -2; dy <= -1; dy++) {
+      if (!B.blockDef(chunk.get(lx + dx, y + dy, lz + dz)).solid) return false;
+    }
+    const set = (dx, dy, dz, id) => { chunk.blocks[Chunk.index(lx + dx, y + dy, lz + dz)] = id; };
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        set(dx, 0, dz, B.SANDSTONE); // platform
+        for (let dy = 1; dy <= 5; dy++) set(dx, dy, dz, B.AIR); // clear the space above
+      }
+    }
+    set(0, -1, 0, B.SANDSTONE); // basin floor
+    set(0, 0, 0, B.WATER); // water in the middle
+    for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) set(dx, 1, dz, B.SANDSTONE); // low rim
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let dy = 1; dy <= 3; dy++) set(dx, dy, dz, B.SANDSTONE); // pillars
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) set(dx, 4, dz, B.SANDSTONE); // roof
+    return true;
+  }
+
   // ---- entry point -------------------------------------------------------
 
   generateChunk(chunk) {
@@ -313,6 +357,7 @@ export class TerrainGenerator {
     this.placeOres(chunk);
     this.placeTrees(chunk);
     this.placePlants(chunk);
+    this.placeWell(chunk);
     chunk.version++;
   }
 }

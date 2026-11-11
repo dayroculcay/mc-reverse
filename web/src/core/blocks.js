@@ -53,6 +53,7 @@ export const TALL_GRASS = def('tall_grass', plant({ replaceable: true }));
 export const DANDELION = def('dandelion', plant({}));
 export const POPPY = def('poppy', plant({}));
 export const CORNFLOWER = def('cornflower', plant({}));
+export const SANDSTONE = def('sandstone', { hardness: 0.8, requiresTool: true, tool: 'pickaxe' }); // MC Blocks.SANDSTONE strength 0.8
 
 export const BLOCKS = Object.freeze(defs);
 export const blockDef = (id) => defs[id] ?? defs[AIR];
