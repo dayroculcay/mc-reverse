@@ -4,6 +4,7 @@ import { toChunkCoord, toLocal } from '../core/chunk.js';
 import { HOTBAR_SIZE } from '../core/inventory.js';
 import { drawStatusIcons } from '../render/textures.js';
 import { HEALTH, FOOD } from '../core/health.js';
+import { timeOfDay, moonPhase, MOON_PHASES } from '../core/daytime.js';
 
 const itemLabel = (name) => name.replace(/_/g, ' ');
 
@@ -155,7 +156,7 @@ export class Hud {
     const r = renderer.stats();
     const bx = Math.floor(p.x), bz = Math.floor(p.z);
     this.el.debug.textContent = [
-      `${this.fps} fps   tick ${sim.tick}   seed ${sim.world.seed}`,
+      `${this.fps} fps   tick ${sim.tick}   seed ${sim.world.seed}   time ${timeOfDay(Math.floor(sim.dayTime))} (day ${Math.floor(sim.dayTime / 24000)}, ${MOON_PHASES[moonPhase(sim.dayTime)]})`,
       `XYZ ${f(p.x)} / ${f(p.y)} / ${f(p.z)}`,
       `Block ${bx} ${Math.floor(p.y)} ${bz}   chunk ${toChunkCoord(p.x)} ${toChunkCoord(p.z)} [${toLocal(bx)} ${toLocal(bz)}]`,
       `Facing ${facing}  yaw ${f(yawDeg, 1)}°  pitch ${f((p.pitch * 180) / Math.PI, 1)}°`,

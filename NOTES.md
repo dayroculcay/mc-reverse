@@ -559,6 +559,26 @@ can apply the same actions for each player. The stack carried by the mouse is `p
 
 The screen's look (dark rounded panel, tooltips) is the demo's own design.
 
+### 4.7 Sun, moon and stars
+
+All of the motion comes from MC's `world/timeline/Timelines.OVERWORLD_DAY` and the `MOON` timeline
+(`web/src/core/daytime.js`). The artwork is original and drawn in code (`web/src/render/sky.js`).
+
+| Behaviour | MC source | Value |
+|---|---|---|
+| Sun path | `SUN_ANGLE` track: one turn per 24000-tick day, keyframed 360° → 0° at tick **6000** (noon), eased with `EasingType.symmetricCubicBezier(0.362, 0.241)` (control points (0.362, 0.241) and (0.638, 0.759)) | Overhead at noon. Rises in the east (+X) and sets in the west (−X). Because the easing lingers near the top, the sun crosses the horizon at tick **≈12782** and comes back up at **≈23219**, not 12000 / 24000. `MOON_ANGLE` is the same plus 180°, so the moon sits opposite the sun. |
+| Stars | `STAR_BRIGHTNESS` keyframes: 0 from 627 to 11373, rising through 0.016 / 0.044 / 0.143 / 0.258 to **0.5** at 13228, holding until 22772, then fading by 23758 (0.037 at tick 92) | Same keyframes. The star field turns with the sun angle (`STAR_ANGLE` matches `SUN_ANGLE`). |
+| Moon phases | `world/level/MoonPhase`: 8 phases (full, waning gibbous, third quarter, waning crescent, new, waxing crescent, first quarter, waxing gibbous); the `MOON` timeline has a period of 8 × 24000, so each phase lasts one day | Phase = day number mod 8, starting at full on day 0 |
+| Sky colour | `SKY_COLOR` (§4.1) | Fades the zenith from day blue to night |
+
+**Demo choices, not from MC:**
+- The sky is a gradient dome: the horizon is paler than the zenith.
+- A warm orange glow appears toward the sun only while it is within about 20° of the horizon, and the
+  fog picks up a little of it. MC uses a separate `SUNRISE_SUNSET_COLOR` track for a similar effect;
+  its colours aren't copied.
+- Night fades to deep blue instead of black.
+- The F3 panel shows the time of day, day number and moon phase.
+
 ---
 
 ## 5. Stage 7: local-network multiplayer (web demo)

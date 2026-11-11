@@ -5,7 +5,7 @@ import { chunkKey, toChunkCoord } from '../core/chunk.js';
 import { eyeHeight, lookVector } from '../core/player.js';
 import { raycast } from '../core/raycast.js';
 import { crackStage } from '../core/interaction.js';
-import { skyLightFactor, skyColorFactor } from '../core/daytime.js';
+import { skyLightFactor, skyColorFactor, sunDirection } from '../core/daytime.js';
 import { buildAtlas, buildCrackCanvases } from './textures.js';
 import { meshChunk } from './mesher.js';
 import { Particles } from './particles.js';
@@ -13,11 +13,15 @@ import { Icons } from './icons.js';
 import { ItemEntityRenderer } from './itemEntities.js';
 import { PlayerModel, ROVER_PALETTES } from './playerModel.js';
 import { HandRenderer } from './hand.js';
+import { SkyRenderer } from './sky.js';
 import { blockDef } from '../core/blocks.js';
 import { swingProgress } from '../core/player.js';
 
 const SKY = new THREE.Color(0x9cc8f0);
-const NIGHT_SKY = new THREE.Color(0x070b1c); // demo choice: MC's sky goes to black; a deep blue reads better
+const NIGHT_SKY = new THREE.Color(0x070b1c);
+const HORIZON_DAY = new THREE.Color(0xc8e0f5); // horizon is paler than the zenith (demo choice)
+const HORIZON_NIGHT = new THREE.Color(0x111a33);
+const DUSK_GLOW = new THREE.Color(0xff8a3d); // demo choice: warm horizon glow at sunrise/sunset // demo choice: MC's sky goes to black; a deep blue reads better
 const WATER_FOG = new THREE.Color(0x2a4f9a);
 const BASE_FOV = 70;
 const MESH_BUDGET_MS = 8; // time per frame spent rebuilding chunk meshes
@@ -71,6 +75,7 @@ export class WorldRenderer {
     this.particles = new Particles(this.scene, this.atlas, this.world);
     this.itemEntities = new ItemEntityRenderer(this.scene, this.atlas, map, this.icons);
     this.hand = new HandRenderer(this.atlas, map, this.icons);
+    this.sky = new SkyRenderer(this.scene);
     this.playerModels = new Map(); // player id → PlayerModel
     this.cameraMode = 0; // index into CAMERA_MODES (F5 cycles)
     // Lights only affect the Lambert-shaded player models; blocks bake their shading.
@@ -330,7 +335,15 @@ export class WorldRenderer {
       this.sun.intensity = 1.1 * light;
     }
     const skyNow = this.skyNow ?? (this.skyNow = new THREE.Color());
-    skyNow.copy(NIGHT_SKY).lerp(SKY, skyColorFactor(this.sim.dayTime));
+    const dayMix = skyColorFactor(this.sim.dayTime);
+    skyNow.copy(NIGHT_SKY).lerp(SKY, dayMix); // zenith
+    const horizon = this.horizonNow ?? (this.horizonNow = new THREE.Color());
+    horizon.copy(HORIZON_NIGHT).lerp(HORIZON_DAY, dayMix);
+    // Warm glow toward the sun while it is close to the horizon (within ~20°).
+    const sunDir = sunDirection(this.sim.dayTime);
+    const glow = Math.max(0, 1 - Math.abs(sunDir.y) / 0.35);
+    const fogColor = this.fogNow ?? (this.fogNow = new THREE.Color());
+    fogColor.copy(horizon).lerp(DUSK_GLOW, 0.25 * glow);
 
     // Underwater fog.
     const fog = this.scene.fog;
@@ -338,11 +351,12 @@ export class WorldRenderer {
       fog.color.copy(WATER_FOG).multiplyScalar(light); fog.near = 1; fog.far = 24;
       this.scene.background.copy(fog.color);
     } else {
-      fog.color.copy(skyNow); fog.near = this.fogFar * 0.55; fog.far = this.fogFar;
-      this.scene.background.copy(skyNow);
+      fog.color.copy(fogColor); fog.near = this.fogFar * 0.55; fog.far = this.fogFar;
+      this.scene.background.copy(fogColor); // only seen if the dome is hidden
     }
 
     this.rebuildDirty(x, z);
+    this.sky.update(this.camera, this.sim.dayTime, !p.eyeInWater, { zenith: skyNow, horizon, glow: glow * 0.85, sunDir });
 
     // Highlight follows the camera every frame; the tick uses the same ray.
     const d = lookVector(view.yaw, view.pitch);
