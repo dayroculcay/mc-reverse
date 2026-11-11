@@ -106,3 +106,21 @@ test('unknown and empty commands fail politely', () => {
   assert.equal(cmd(sim, '/').ok, false);
   assert.match(cmd(sim, '/help').message, /\/gamemode/);
 });
+
+test('sun, moon and stars follow the MC day timeline', async () => {
+  const { sunAngle, sunDirection, starBrightness, moonPhase, skyAngleEase, MOON_PHASES } = await import('../src/core/daytime.js');
+  assert.ok(Math.abs(sunAngle(6000)) < 1e-9, 'overhead at noon');
+  assert.ok(Math.abs(sunAngle(18000) - Math.PI) < 1e-6, 'opposite (below) at midnight');
+  assert.ok(Math.abs(skyAngleEase(0.5) - 0.5) < 1e-6 && skyAngleEase(0) === 0 && Math.abs(skyAngleEase(1) - 1) < 1e-6);
+  let prev = -1;
+  for (let x = 0; x <= 1; x += 0.01) { const y = skyAngleEase(x); assert.ok(y >= prev - 1e-9, 'monotonic'); prev = y; }
+  assert.ok(sunDirection(0).x > 0.5, 'rises in the east (+X) at the start of the day');
+  assert.ok(sunDirection(12782).x < -0.99, 'sets in the west');
+  // The eased angle lingers near noon, so the sun crosses the horizon at ~12782 (not 12000) and rises at ~23219.
+  assert.ok(sunDirection(12700).y > 0 && sunDirection(12900).y < 0, 'sunset between 12700 and 12900');
+  assert.ok(sunDirection(23100).y < 0 && sunDirection(23300).y > 0, 'sunrise between 23100 and 23300');
+  assert.equal(starBrightness(6000), 0);
+  assert.equal(starBrightness(18000), 0.5);
+  assert.deepEqual([0, 1, 4, 7, 8].map((d) => MOON_PHASES[moonPhase(d * 24000 + 18000)]),
+    ['full moon', 'waning gibbous', 'new moon', 'waxing gibbous', 'full moon']);
+});
