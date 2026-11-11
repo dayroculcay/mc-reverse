@@ -27,11 +27,11 @@ function drawSun() {
     for (let x = 0; x < n; x++) {
       const d = Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2);
       let col = null;
-      if (d < 6) col = 'rgba(255,253,236,1)';
-      else if (d < 8) col = 'rgba(255,236,160,1)';
-      else if (d < 9) col = 'rgba(255,196,96,1)';
-      else if (d < 12) col = 'rgba(255,214,120,0.35)';
-      else if (d < 15.5) col = 'rgba(255,214,120,0.12)';
+      if (d < 5) col = 'rgba(255,244,170,1)'; // warm yellow core
+      else if (d < 7.5) col = 'rgba(255,222,92,1)';
+      else if (d < 9) col = 'rgba(255,178,48,1)'; // orange-gold rim
+      else if (d < 12) col = 'rgba(255,200,80,0.45)';
+      else if (d < 15.5) col = 'rgba(255,190,70,0.18)';
       if (col) {
         g.fillStyle = col;
         g.fillRect(x, y, 1, 1);
@@ -126,7 +126,8 @@ export class SkyRenderer {
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
 
-    this.sun = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), mat(canvasTexture(drawSun()), true));
+    // Normal (not additive) blending so the sun keeps its yellow instead of washing out to white.
+    this.sun = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), mat(canvasTexture(drawSun()), false));
     this.sun.position.set(0, SKY_RADIUS, 0);
     this.sun.rotation.x = Math.PI / 2; // face down toward the viewer
     this.moonTextures = Array.from({ length: 8 }, (_, i) => canvasTexture(drawMoon(i)));
