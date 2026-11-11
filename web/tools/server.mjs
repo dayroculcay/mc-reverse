@@ -191,10 +191,13 @@ export async function startServer({ port = 8080, lan = false, seed = 12345, fres
       id: e.id, item: e.item, count: e.count, x: e.x, y: e.y, z: e.z, age: e.age, bobOffset: e.bobOffset,
     }));
     const players = [...sim.players.values()].map((p) => pick(p, PUBLIC_FIELDS));
+    const mobs = [...sim.mobs.values()].map((m) => ({
+      id: m.id, type: m.type, x: m.x, y: m.y, z: m.z, yaw: m.yaw, walkAnimPos: m.walkAnimPos, walkAnimSpeed: m.walkAnimSpeed,
+    }));
     for (const [id, c] of clients) {
       const p = c.player;
       c.conn.send(JSON.stringify({
-        type: 'state', tick: sim.tick, dayTime: sim.dayTime, players, items,
+        type: 'state', tick: sim.tick, dayTime: sim.dayTime, players, items, mobs,
         you: pick(p, PRIVATE_FIELDS),
         events: events.filter((e) => e.type !== 'teleport' || e.playerId === id),
       }));

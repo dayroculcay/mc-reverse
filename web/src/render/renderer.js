@@ -14,6 +14,7 @@ import { ItemEntityRenderer } from './itemEntities.js';
 import { PlayerModel, ROVER_PALETTES } from './playerModel.js';
 import { HandRenderer } from './hand.js';
 import { SkyRenderer } from './sky.js';
+import { MobRenderer } from './mobs.js';
 import { blockDef } from '../core/blocks.js';
 import { swingProgress } from '../core/player.js';
 
@@ -76,6 +77,7 @@ export class WorldRenderer {
     this.itemEntities = new ItemEntityRenderer(this.scene, this.atlas, map, this.icons);
     this.hand = new HandRenderer(this.atlas, map, this.icons);
     this.sky = new SkyRenderer(this.scene);
+    this.mobRenderer = new MobRenderer(this.scene);
     this.playerModels = new Map(); // player id → PlayerModel
     this.cameraMode = 0; // index into CAMERA_MODES (F5 cycles)
     // Lights only affect the Lambert-shaded player models; blocks bake their shading.
@@ -376,6 +378,7 @@ export class WorldRenderer {
 
     this.particles.update(dt);
     this.itemEntities.update(this.sim.items, alpha);
+    this.mobRenderer.update(this.sim.mobs, alpha);
     this.updatePlayerModels(alpha, view);
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);

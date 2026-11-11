@@ -167,6 +167,15 @@ export class RemoteSim extends Simulation {
     for (const id of [...this.players.keys()]) if (!seen.has(id)) this.players.delete(id);
     const p = this.self;
     for (const k of OWN_FROM_HOST) if (s.you[k] !== undefined) p[k] = s.you[k];
+    const oldMobs = this.mobs;
+    this.mobs = new Map();
+    for (const m of s.mobs ?? []) {
+      const prev = oldMobs.get(m.id);
+      this.mobs.set(m.id, {
+        ...m, prevX: prev?.x ?? m.x, prevY: prev?.y ?? m.y, prevZ: prev?.z ?? m.z,
+        prevWalkAnimPos: prev?.walkAnimPos ?? m.walkAnimPos, prevWalkAnimSpeed: prev?.walkAnimSpeed ?? m.walkAnimSpeed,
+      });
+    }
     const old = this.items;
     this.items = new Map();
     for (const e of s.items) {
