@@ -32,6 +32,13 @@
     #loading { pointer-events: none; }
     #hint { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); color: #fff; font-size: 13px; background: rgba(0,0,0,.5); padding: 4px 10px; border-radius: 3px; pointer-events: none; }
     #hint[hidden] { display: none; }
+    #chat { position: fixed; left: 8px; bottom: 76px; width: min(560px, calc(100vw - 16px)); pointer-events: none; font-size: 13px; }
+    #chat-log .line { color: #fff; background: rgba(0,0,0,.45); padding: 2px 6px; white-space: pre-wrap; text-shadow: 1px 1px 0 #000; }
+    #chat-log .line.echo { color: #c9d1d9; }
+    #chat-log .line.error { color: #ff8a80; }
+    #chat-log .line.chat { color: #e6edf3; }
+    #chat-input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 5px 7px; font: inherit; color: #fff; background: rgba(0,0,0,.65); border: 1px solid rgba(255,255,255,.35); outline: none; pointer-events: auto; }
+    #chat-input[hidden] { display: none; }
   </style>
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.js" } }
@@ -45,6 +52,7 @@
   <div id="item-label"></div>
   <div id="mode"></div>
   <div id="hint" hidden></div>
+  <div id="chat"><div id="chat-log"></div><input id="chat-input" hidden autocomplete="off" spellcheck="false" maxlength="256"></div>
   <pre id="debug" hidden></pre>
 
   <div id="pause" class="screen">
@@ -62,6 +70,7 @@
         <tr><td>G</td><td>toggle survival / creative breaking</td></tr>
         <tr><td>M</td><td>sound on / off</td></tr>
         <tr><td>B</td><td>view bobbing on / off</td></tr>
+        <tr><td>T or /</td><td>command line (try /help, /time set night, /gravity 0.02)</td></tr>
         <tr><td>F3</td><td>debug info</td></tr>
       </table>
       <p class="small">Your builds are saved in this browser. Add <code>?fresh</code> to the URL to start over.</p>

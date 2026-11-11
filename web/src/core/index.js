@@ -9,3 +9,5 @@ export { raycast } from './raycast.js';
 export * from './player.js';
 export * from './interaction.js';
 export { Simulation } from './simulation.js';
+export * from './daytime.js';
+export { runCommand, parseCoordinate, parseTime } from './commands.js';

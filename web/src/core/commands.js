@@ -1,0 +1,144 @@
+// Slash commands (NOTES.md §4.1). They run inside the simulation, so in
+// multiplayer the host executes them for whichever player typed them.
+//
+// Syntax follows MC's commands where the demo has the feature:
+//   /gamemode <survival|creative>          GameModeCommand, GameType names
+//   /tp <x> <y> <z> | /tp <player>          TeleportCommand, WorldCoordinate (~ relative)
+//   /time set <day|noon|night|midnight|N>   TimeCommand, ClockTimeMarkers
+//   /time add <N> | /time query <daytime|gametime>
+//     N accepts the TimeArgument units d (24000), s (20) and t (1)
+//   /gravity [value|reset]                  the GRAVITY attribute (default 0.08, range -1..1)
+import { PHYS } from './constants.js';
+import { DAY_LENGTH, TIME_MARKERS, timeOfDay } from './daytime.js';
+
+const GAME_MODES = { survival: 'Survival Mode', creative: 'Creative Mode' };
+const UNSUPPORTED_MODES = ['adventure', 'spectator'];
+const TIME_UNITS = { d: 24000, s: 20, t: 1, '': 1 };
+const GRAVITY_RANGE = [-1, 1];
+const TP_Y_RANGE = [-64, 512];
+
+const ok = (message) => ({ ok: true, message });
+const fail = (message) => ({ ok: false, message });
+
+/** Parse one coordinate. `~` is relative; whole numbers on x/z are block-centred. */
+export function parseCoordinate(token, current, center) {
+  if (token === undefined) return null;
+  const relative = token.startsWith('~');
+  const num = relative ? token.slice(1) : token;
+  if (relative && num === '') return current;
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(num)) return null;
+  let value = Number(num);
+  if (relative) return current + value;
+  if (center && !num.includes('.')) value += 0.5;
+  return value;
+}
+
+/** Parse a time like "100", "2d", "30s", "5t". Returns ticks or null. */
+export function parseTime(token) {
+  const m = /^(\d+(?:\.\d+)?)([dst]?)$/.exec(token ?? '');
+  if (!m) return null;
+  return Math.round(Number(m[1]) * TIME_UNITS[m[2]]);
+}
+
+const COMMANDS = {
+  help: {
+    usage: '/help',
+    run: () => ok(Object.values(COMMANDS).map((c) => c.usage).join('\n')),
+  },
+
+  gamemode: {
+    usage: '/gamemode <survival|creative>',
+    run(sim, p, [mode]) {
+      if (!mode) return fail('Usage: /gamemode <survival|creative>');
+      mode = mode.toLowerCase();
+      if (UNSUPPORTED_MODES.includes(mode)) return fail(`${mode} mode isn't part of this demo`);
+      if (!GAME_MODES[mode]) return fail(`Unknown game mode: ${mode}`);
+      if (p.mode === mode) return ok(`Already in ${GAME_MODES[mode]}`);
+      sim.setMode(p.id, mode);
+      return ok(`Set own game mode to ${GAME_MODES[mode]}`);
+    },
+  },
+
+  tp: {
+    usage: '/tp <x> <y> <z>  |  /tp <player>',
+    run(sim, p, args) {
+      if (args.length === 1) {
+        const other = sim.players.get(args[0]);
+        if (!other) return fail(`No player named ${args[0]}`);
+        teleport(p, other.x, other.y, other.z);
+        return ok(`Teleported ${p.id} to ${other.id}`);
+      }
+      if (args.length !== 3) return fail('Usage: /tp <x> <y> <z>  (use ~ for relative, e.g. ~ ~10 ~)');
+      const x = parseCoordinate(args[0], p.x, true);
+      const y = parseCoordinate(args[1], p.y, false);
+      const z = parseCoordinate(args[2], p.z, true);
+      if ([x, y, z].some((v) => v === null || !Number.isFinite(v))) return fail('Invalid coordinates');
+      if (y < TP_Y_RANGE[0] || y > TP_Y_RANGE[1]) return fail(`y must be between ${TP_Y_RANGE[0]} and ${TP_Y_RANGE[1]}`);
+      teleport(p, x, y, z);
+      return ok(`Teleported ${p.id} to ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`);
+    },
+  },
+
+  time: {
+    usage: '/time <set|add|query> ...',
+    run(sim, p, [sub, value]) {
+      if (sub === 'set') {
+        const ticks = value in TIME_MARKERS ? TIME_MARKERS[value] : parseTime(value);
+        if (ticks === null) return fail('Usage: /time set <day|noon|night|midnight|ticks>');
+        sim.dayTime = ticks;
+        return ok(`Set the time to ${ticks}`);
+      }
+      if (sub === 'add') {
+        const ticks = parseTime(value);
+        if (ticks === null) return fail('Usage: /time add <ticks>  (units: d, s, t)');
+        sim.dayTime += ticks;
+        return ok(`Set the time to ${timeOfDay(sim.dayTime)}`);
+      }
+      if (sub === 'query') {
+        if (value === 'daytime') return ok(`The time is ${timeOfDay(sim.dayTime)}`);
+        if (value === 'gametime') return ok(`The time is ${sim.tick}`);
+        if (value === 'day') return ok(`The time is ${Math.floor(sim.dayTime / DAY_LENGTH)}`);
+        return fail('Usage: /time query <daytime|gametime|day>');
+      }
+      return fail('Usage: /time <set|add|query> ...');
+    },
+  },
+
+  gravity: {
+    usage: '/gravity [value|reset]',
+    run(sim, p, [value]) {
+      if (value === undefined) return ok(`Gravity is ${p.gravity} (default ${PHYS.gravity})`);
+      if (value === 'reset') {
+        p.gravity = PHYS.gravity;
+        return ok(`Gravity reset to ${PHYS.gravity}`);
+      }
+      const g = Number(value);
+      if (!Number.isFinite(g) || value.trim() === '') return fail(`Not a number: ${value}`);
+      if (g < GRAVITY_RANGE[0] || g > GRAVITY_RANGE[1]) {
+        return fail(`Gravity must be between ${GRAVITY_RANGE[0]} and ${GRAVITY_RANGE[1]} (default ${PHYS.gravity})`);
+      }
+      p.gravity = g;
+      return ok(`Gravity set to ${g}`);
+    },
+  },
+};
+
+function teleport(p, x, y, z) {
+  p.x = p.prevX = x;
+  p.y = p.prevY = y;
+  p.z = p.prevZ = z;
+  p.vx = p.vy = p.vz = 0;
+  p.fallDistance = 0;
+}
+
+/** Run a command line typed by player p. Returns {ok, message}. */
+export function runCommand(sim, p, line) {
+  const text = line.trim().replace(/^\//, '');
+  if (!text) return fail('Type a command, e.g. /help');
+  const [name, ...args] = text.split(/\s+/);
+  const cmd = COMMANDS[name.toLowerCase()];
+  if (!cmd) return fail(`Unknown command: /${name}. Try /help`);
+  return cmd.run(sim, p, args);
+}
+
+export const COMMAND_NAMES = Object.keys(COMMANDS);

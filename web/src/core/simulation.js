@@ -8,6 +8,8 @@ import { createPlayer, emptyInput, stepPlayer } from './player.js';
 import { updateInteraction } from './interaction.js';
 import { toChunkCoord } from './chunk.js';
 import { GRASS, SAND } from './blocks.js';
+import { TIME_MARKERS } from './daytime.js';
+import { runCommand } from './commands.js';
 
 export class Simulation {
   constructor({ seed = 12345, generator, loadRadius = 6, chunksPerTick = 2 } = {}) {
@@ -15,6 +17,7 @@ export class Simulation {
     this.players = new Map();
     this.inputs = new Map();
     this.tick = 0;
+    this.dayTime = TIME_MARKERS.day; // ticks; see daytime.js
     this.loadRadius = loadRadius;
     this.chunksPerTick = chunksPerTick;
     this.events = []; // events produced since the last drainEvents()
@@ -50,6 +53,13 @@ export class Simulation {
   removePlayer(id) {
     this.players.delete(id);
     this.inputs.delete(id);
+  }
+
+  /** Run a /command for a player. Returns {ok, message}. */
+  runCommand(id, line) {
+    const p = this.players.get(id);
+    if (!p) return { ok: false, message: `No player ${id}` };
+    return runCommand(this, p, line);
   }
 
   setMode(id, mode) {
@@ -109,6 +119,7 @@ export class Simulation {
   /** Advance the whole simulation by one tick. */
   step() {
     this.tick++;
+    this.dayTime++;
     let budget = this.chunksPerTick;
     for (const p of this.players.values()) budget -= this.loadAround(p, 1, Infinity);
     for (const p of this.players.values()) {

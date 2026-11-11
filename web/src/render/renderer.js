@@ -5,11 +5,13 @@ import { chunkKey, toChunkCoord } from '../core/chunk.js';
 import { eyeHeight, lookVector } from '../core/player.js';
 import { raycast } from '../core/raycast.js';
 import { crackStage } from '../core/interaction.js';
+import { skyLightFactor, skyColorFactor } from '../core/daytime.js';
 import { buildAtlas, buildCrackCanvases } from './textures.js';
 import { meshChunk } from './mesher.js';
 import { Particles } from './particles.js';
 
 const SKY = new THREE.Color(0x9cc8f0);
+const NIGHT_SKY = new THREE.Color(0x070b1c); // demo choice: MC's sky goes to black; a deep blue reads better
 const WATER_FOG = new THREE.Color(0x2a4f9a);
 const BASE_FOV = 70;
 const MESH_BUDGET_MS = 8; // time per frame spent rebuilding chunk meshes
@@ -210,14 +212,24 @@ export class WorldRenderer {
       this.camera.updateProjectionMatrix();
     }
 
+    // Day/night: dim sky-lit blocks and fade the sky (core/daytime.js).
+    const light = skyLightFactor(this.sim.dayTime);
+    if (light !== this.light) {
+      this.light = light;
+      for (const m of Object.values(this.materials)) m.color.setScalar(light);
+      this.particles.points.material.color.setScalar(light);
+    }
+    const skyNow = this.skyNow ?? (this.skyNow = new THREE.Color());
+    skyNow.copy(NIGHT_SKY).lerp(SKY, skyColorFactor(this.sim.dayTime));
+
     // Underwater fog.
     const fog = this.scene.fog;
     if (p.eyeInWater) {
-      fog.color.copy(WATER_FOG); fog.near = 1; fog.far = 24;
-      this.scene.background.copy(WATER_FOG);
+      fog.color.copy(WATER_FOG).multiplyScalar(light); fog.near = 1; fog.far = 24;
+      this.scene.background.copy(fog.color);
     } else {
-      fog.color.copy(SKY); fog.near = this.fogFar * 0.55; fog.far = this.fogFar;
-      this.scene.background.copy(SKY);
+      fog.color.copy(skyNow); fog.near = this.fogFar * 0.55; fog.far = this.fogFar;
+      this.scene.background.copy(skyNow);
     }
 
     this.rebuildDirty(x, z);
