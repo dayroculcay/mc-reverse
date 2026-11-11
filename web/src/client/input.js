@@ -29,7 +29,8 @@ export class InputController {
     this.mode = 'off'; // 'off' | 'locked' | 'drag'
     this.lastUnlock = -Infinity;
     this.press = null; // left-button state in drag mode
-    this.typing = false; // command line open: game input paused
+    this.typing = false; // command line or a menu open: game input paused
+    this.menuOpen = false; // inventory screen: mouse released without pausing
     this.handlers = {}; // onToggleDebug, onToggleMode, onToggleMute, onToggleBob, onOpenChat(prefix), onActiveChange(active, mode)
 
     canvas.addEventListener('click', () => {
@@ -91,8 +92,38 @@ export class InputController {
     }
   }
 
+  /** Release the mouse for a menu without showing the pause screen. */
+  openMenu() {
+    this.menuOpen = true;
+    this.menuReturnMode = this.mode;
+    this.setTyping(true);
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock();
+  }
+
+  /**
+   * Close the menu. A key press (E) may re-capture the mouse; Esc can't
+   * (browsers don't count Esc as a user gesture), so that path shows the
+   * click-to-play screen instead.
+   */
+  closeMenu(resumeWithLock) {
+    this.menuOpen = false;
+    this.setTyping(false);
+    if (this.menuReturnMode !== 'locked') return;
+    if (resumeWithLock) {
+      this.mode = 'off'; // quietly, so start() can run
+      this.start();
+    } else {
+      this.lastUnlock = performance.now();
+      this.setMode('off');
+    }
+  }
+
   onPointerLockChange() {
     const locked = document.pointerLockElement === this.canvas;
+    if (!locked && this.menuOpen) {
+      this.lastUnlock = performance.now();
+      return; // we released it ourselves for the menu
+    }
     if (locked) {
       clearTimeout(this.lockTimer);
       this.lockPending = false;
@@ -202,7 +233,26 @@ export class InputController {
   // ---- keyboard -----------------------------------------------------------------
 
   onKeyDown(e) {
+    if (this.menuOpen) {
+      if ((e.code === 'Escape' || e.code === 'KeyE') && !e.repeat) {
+        e.preventDefault();
+        this.handlers.onCloseMenu?.(e.code === 'KeyE');
+      } else if (e.code.startsWith('Digit')) {
+        const n = Number(e.code.slice(5));
+        if (n >= 1 && n <= HOTBAR_SIZE) this.handlers.onMenuNumber?.(n - 1);
+      }
+      return;
+    }
     if (!this.active || this.typing) return;
+    if (e.code === 'KeyE' && !e.repeat) {
+      e.preventDefault();
+      this.handlers.onOpenInventory?.();
+      return;
+    }
+    if (e.code === 'KeyQ' && !e.repeat) {
+      this.handlers.onDrop?.(e.ctrlKey || e.metaKey);
+      return;
+    }
     if ((e.code === 'KeyT' || e.code === 'Slash') && !e.repeat) {
       e.preventDefault(); // don't type the opening key into the field
       this.handlers.onOpenChat?.(e.code === 'Slash' ? '/' : '');

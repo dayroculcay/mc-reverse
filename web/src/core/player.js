@@ -65,6 +65,7 @@ export function createPlayer(id, { x = 0, y = 64, z = 0, mode = 'survival' } = {
     spawn: { x, y, z },
     gravity: PHYS.gravity, // per-player, like MC's GRAVITY attribute (/gravity)
     inventory: createInventory(DEFAULT_HOTBAR), // 36 slots, 0-8 = hotbar
+    cursor: null, // stack held by the mouse in the inventory screen
     slot: 0,
     target: null, // block under the crosshair (set by interaction.js)
     mining: { active: false, x: 0, y: 0, z: 0, progress: 0, ticks: 0 },
