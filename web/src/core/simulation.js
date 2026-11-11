@@ -64,7 +64,9 @@ export class Simulation {
 
   setMode(id, mode) {
     const p = this.players.get(id);
-    if (p) p.mode = mode;
+    if (!p) return;
+    p.mode = mode;
+    if (mode !== 'creative') p.flying = false; // only creative may fly
   }
 
   /** Latest input for a player; it is reused every tick until replaced. */

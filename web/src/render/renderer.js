@@ -204,8 +204,9 @@ export class WorldRenderer {
       this.camera.rotation.z = Math.sin(phase) * this.bob * 0.06;
     }
 
-    // MC-style FOV widening while sprinting.
-    const targetFov = BASE_FOV * (p.sprinting ? 1.15 : 1);
+    // FOV widening (MC AbstractClientPlayer.getFieldOfViewModifier): x1.1 while
+    // flying, and (speed/walkSpeed + 1) / 2 = 1.15 while sprinting.
+    const targetFov = BASE_FOV * (p.flying ? 1.1 : 1) * (p.sprinting ? 1.15 : 1);
     if (Math.abs(targetFov - this.fov) > 0.01) {
       this.fov += (targetFov - this.fov) * (1 - Math.exp(-dt * 10));
       this.camera.fov = this.fov;

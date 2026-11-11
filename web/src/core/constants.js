@@ -43,6 +43,11 @@ export const PHYS = Object.freeze({
   waterDrag: 0.8,
   waterSwimUp: 0.04, // MC jumpInLiquid
   waterClimbOut: 0.3,
+
+  // Creative flight (MC Abilities / Player.travel / LocalPlayer.aiStep)
+  flyingSpeed: 0.05, // Abilities.flyingSpeed; doubled while sprinting
+  flyVerticalAccel: 3, // jump/sneak add ± flyingSpeed * 3 to vy per tick
+  flyVerticalDrag: 0.6, // vy after a flying tick = vy before * 0.6 (no gravity)
 });
 
 export const REACH = 4.5; // MC Player.DEFAULT_BLOCK_INTERACTION_RANGE
@@ -51,5 +56,6 @@ export const PLACE_REPEAT_TICKS = 4; // MC Minecraft.rightClickDelay
 export const BLOCK_HIT_EVENT_INTERVAL = 4; // demo choice: how often to emit hit sounds while mining
 
 export const SPRINT_WINDOW = 7; // MC Options.sprintWindow default (ticks)
+export const FLY_TOGGLE_WINDOW = 7; // MC LocalPlayer jumpTriggerTime (double-tap jump)
 
 export const VOID_Y = -32; // below this the player is respawned

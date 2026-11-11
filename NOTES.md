@@ -405,3 +405,29 @@ keyframed tracks; the demo samples two of them, linearly and wrapping around the
   fades to a deep blue instead of pure black.
 
 The clock advances one tick per game tick and is saved with the world.
+
+**`/attribute`** (`server/commands/AttributeCommand`). The real command for changing gravity is
+`/attribute <target> minecraft:gravity base set <value>`. The demo supports these forms:
+`get [scale]`, `base get [scale]`, `base set <value>` and `base reset`. Targets are `@s`, `@p` or a
+player name. Unlike `/gravity`, out-of-range values are **clamped, not rejected**: MC's `base set`
+takes any double, and `RangedAttribute.sanitizeValue` clamps it to −1..1. Other attributes and the
+`modifier` subcommands return an error explaining that the demo only models `minecraft:gravity`.
+
+### 4.2 Creative flight (double-tap Space)
+
+| Behaviour | MC source | Value |
+|---|---|---|
+| Who can fly | `Abilities.mayfly`, true in creative | Switching to survival (`/gamemode`) ends flight |
+| Toggle | `LocalPlayer.aiStep`: a new jump press with `jumpTriggerTime == 0` sets it to **7**; a new press while it's non-zero toggles `abilities.flying` | `FLY_TOGGLE_WINDOW = 7` |
+| Window timing | `Player.aiStep` decrements `jumpTriggerTime` *after* the toggle check, on the same tick as the first press | The second press must come ≤ 6 ticks after the first (at most 5 released ticks in between) |
+| Taking off | If flight turns on while `onGround`, `jumpFromGround()` runs too | Lifts you 1.25 blocks |
+| Vertical control | `LocalPlayer.aiStep`: while flying, jump adds and sneak subtracts `flyingSpeed × 3` to vy each tick | `Abilities.flyingSpeed = 0.05` → ±0.15 |
+| No gravity | `Player.travel`: keep vy from before `super.travel`, then set vy = that × **0.6**. Gravity applied inside travel is thrown away. | Hovering holds altitude; holding Space climbs at 0.375 b/t (7.5 m/s) |
+| Horizontal | `Player.getFlyingSpeed`: `abilities.getFlyingSpeed()`, **×2 when sprinting**; air drag 0.91 | 0.544 b/t (10.9 m/s); sprinting 1.09 b/t (21.8 m/s) |
+| Landing | `LocalPlayer.aiStep`: `onGround && flying` → flying = false (not in spectator) | Touching down ends flight |
+| Shift | `Player.getDesiredPose`: no crouching pose while flying; `maybeBackOffFromEdge` is skipped | Shift means "descend" |
+| Fall damage | `Player.aiStep`: `resetFallDistance()` every tick while flying | Fall distance stays 0 |
+| Camera | `AbstractClientPlayer.getFieldOfViewModifier`: ×1.1 while flying | Combined with the sprint ×1.15 |
+
+Simplification: the demo flies the same way in water. MC routes flying players through
+`travelInFluid` when submerged.
