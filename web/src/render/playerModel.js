@@ -20,6 +20,7 @@ export const ROVER_COLORS = Object.freeze({
   visor: 0x1f6f8b,
   pack: 0x6b7a3a, // olive backpack
   light: 0xf6e05e, // antenna tip
+  skin: 0xd9a27c, // bare forearm in first person
 });
 
 /** A few ready-made schemes for other players. */

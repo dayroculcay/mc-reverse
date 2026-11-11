@@ -40,15 +40,19 @@ export class HandRenderer {
     const def = itemDef(itemName);
     let mesh;
     if (!def) {
-      // Empty hand: sleeve + glove, angled up from the bottom right.
+      // Empty slot: Rover's bare forearm and hand reaching in from the lower
+      // right (placement as in MC FirstPersonHandsAndItemsRenderer.renderPlayerArm).
       const arm = new THREE.Group();
-      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.5, 0.18), new THREE.MeshLambertMaterial({ color: this.colors.suit }));
-      sleeve.position.y = -0.25;
-      const glove = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.13, 0.19), new THREE.MeshLambertMaterial({ color: this.colors.trim }));
-      glove.position.y = 0.06;
-      arm.add(sleeve, glove);
-      arm.rotation.set(-1.1, 0.25, 0.35);
-      arm.position.set(0.42, -0.42, -0.62);
+      const skin = new THREE.MeshLambertMaterial({ color: this.colors.skin ?? 0xd9a27c });
+      const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.72), skin);
+      forearm.position.z = 0.06;
+      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.2), skin);
+      hand.position.set(0, 0.01, -0.36);
+      const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.16), new THREE.MeshLambertMaterial({ color: this.colors.suit }));
+      cuff.position.z = 0.42; // the end of the suit sleeve, near the bottom of the screen
+      arm.add(forearm, hand, cuff);
+      arm.rotation.set(0.18, 0.42, 0.12); // points in toward the centre of the screen
+      arm.position.set(0.5, -0.42, -0.55);
       mesh = arm;
     } else if (def.kind === 'block') {
       const g = new THREE.BoxGeometry(0.32, 0.32, 0.32);
@@ -98,8 +102,16 @@ export class HandRenderer {
     const swing = swingProgress(p, alpha);
     const s = Math.sin(swing * Math.PI);
     const sq = Math.sin(Math.sqrt(swing) * Math.PI);
-    this.pivot.position.set(-sq * 0.25 + bob.x * 0.6, Math.sin(Math.sqrt(swing) * Math.PI * 2) * 0.12 - (1 - this.equip) * 0.6 + bob.y * 0.6, -s * 0.2);
-    this.pivot.rotation.set(-sq * 0.9, s * 0.35, -s * 0.25);
+    if (this.heldKey === null) {
+      // Bare-arm swing: MC renderPlayerArm offsets -0.3·sin(√a·π), 0.4·sin(√a·2π),
+      // -0.4·sin(a·π), turning sin(√a·π)·70° and tilting sin(a²·π)·-20°.
+      const deg = Math.PI / 180;
+      this.pivot.position.set(-0.3 * sq * 0.6 + bob.x * 0.6, 0.4 * Math.sin(Math.sqrt(swing) * Math.PI * 2) * 0.35 - (1 - this.equip) * 0.6 + bob.y * 0.6, -0.4 * s * 0.6);
+      this.pivot.rotation.set(0, sq * 70 * deg * 0.5, Math.sin(swing * swing * Math.PI) * -20 * deg);
+    } else {
+      this.pivot.position.set(-sq * 0.25 + bob.x * 0.6, Math.sin(Math.sqrt(swing) * Math.PI * 2) * 0.12 - (1 - this.equip) * 0.6 + bob.y * 0.6, -s * 0.2);
+      this.pivot.rotation.set(-sq * 0.9, s * 0.35, -s * 0.25);
+    }
 
     this.ambient.intensity = 0.9 * light;
     this.sun.intensity = 1.2 * light;
