@@ -182,8 +182,10 @@ export function die(p, events, items, rng = Math.random) {
   p.health = 0;
   p.useTicks = 0;
   p.flying = false;
-  for (let i = 0; i < INVENTORY_SIZE; i++) {
-    const s = p.inventory[i];
+  const stacks = [...p.inventory, p.cursor];
+  p.cursor = null;
+  for (let i = 0; i < stacks.length; i++) {
+    const s = stacks[i];
     if (!s) continue;
     const a = rng() * Math.PI * 2, sp = rng() * 0.2;
     const e = createItemEntity({
@@ -193,7 +195,7 @@ export function die(p, events, items, rng = Math.random) {
       pickupDelay: DEATH_DROP_PICKUP_DELAY,
     });
     items.set(e.id, e);
-    p.inventory[i] = null;
+    if (i < INVENTORY_SIZE) p.inventory[i] = null;
   }
   events.push({ type: 'death', playerId: p.id, x: p.x, y: p.y, z: p.z });
 }

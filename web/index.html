@@ -42,6 +42,25 @@
     #hurt-flash { position: fixed; inset: 0; background: radial-gradient(ellipse at center, rgba(200,0,0,0) 40%, rgba(200,0,0,.9) 100%); opacity: 0; pointer-events: none; }
     #death { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(120, 0, 0, .55); color: #fff; text-align: center; z-index: 5; }
     #death[hidden] { display: none; }
+    #inventory { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: grid; place-items: center; z-index: 4; user-select: none; }
+    #inventory[hidden] { display: none; }
+    .inv-panel { background: rgba(24, 28, 36, .94); border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 14px 16px 16px; color: #e6edf3; }
+    .inv-panel h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; letter-spacing: .04em; color: #9fb3c8; }
+    .inv-grid { display: grid; grid-template-columns: repeat(9, 44px); gap: 4px; }
+    #inv-hotbar { margin-top: 12px; }
+    #inv-creative { margin-bottom: 14px; }
+    #inv-creative[hidden] { display: none; }
+    #inv-palette { display: grid; grid-template-columns: repeat(9, 44px); gap: 4px; }
+    .inv-slot { position: relative; width: 44px; height: 44px; box-sizing: border-box; border-radius: 6px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); display: grid; place-items: center; cursor: pointer; }
+    .inv-slot:hover { background: rgba(255,255,255,.16); }
+    .inv-slot.selected { border-color: rgba(255, 212, 121, .8); }
+    .inv-slot.palette { background: rgba(120, 170, 255, .08); }
+    .inv-slot.trash { color: #ff8a80; font-size: 18px; }
+    .inv-slot .icon, #inv-cursor .icon { width: 32px; height: 32px; image-rendering: pixelated; pointer-events: none; }
+    .inv-slot .count, #inv-cursor .count { position: absolute; right: 3px; bottom: 1px; color: #fff; font-size: 12px; font-weight: bold; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+    #inv-cursor { position: fixed; left: 0; top: 0; width: 36px; height: 36px; display: grid; place-items: center; pointer-events: none; z-index: 6; }
+    #inv-tooltip { position: fixed; left: 0; top: 0; padding: 3px 7px; background: rgba(10, 12, 18, .95); border: 1px solid rgba(160, 120, 255, .6); border-radius: 4px; font-size: 12px; pointer-events: none; z-index: 7; text-transform: capitalize; }
+    #inv-tooltip[hidden] { display: none; }
     #death h1 { font-size: 34px; margin: 0 0 18px; text-shadow: 2px 2px 0 #000; }
     #death button { font: inherit; font-size: 15px; padding: 8px 26px; cursor: pointer; background: #2c3440; color: #fff; border: 2px solid #9aa4b2; border-radius: 4px; }
     #death button:hover { background: #3c4656; }
@@ -67,6 +86,16 @@
   <div id="hint" hidden></div>
   <div id="hurt-flash"></div>
   <div id="status-bars"><div id="hearts" class="bar"></div><div id="food" class="bar"></div></div>
+  <div id="inventory" hidden>
+    <div class="inv-panel">
+      <div id="inv-creative" hidden><h2>All items (left: stack, right: one)</h2><div id="inv-palette"></div></div>
+      <h2>Inventory</h2>
+      <div id="inv-main" class="inv-grid"></div>
+      <div id="inv-hotbar" class="inv-grid"></div>
+    </div>
+    <div id="inv-cursor"></div>
+    <div id="inv-tooltip" hidden></div>
+  </div>
   <div id="death" hidden><div><h1>You died</h1><p>Your items are where you fell.</p><button id="respawn">Respawn</button></div></div>
   <div id="chat"><div id="chat-log"></div><input id="chat-input" hidden autocomplete="off" spellcheck="false" maxlength="256"></div>
   <pre id="debug" hidden></pre>
@@ -88,6 +117,8 @@
         <tr><td>M</td><td>sound on / off</td></tr>
         <tr><td>B</td><td>view bobbing on / off</td></tr>
         <tr><td>T or /</td><td>command line (try /help, /time set night, /gamemode creative)</td></tr>
+        <tr><td>E</td><td>inventory (shift-click moves, right-click splits)</td></tr>
+        <tr><td>Q / Ctrl+Q</td><td>drop one / drop stack</td></tr>
         <tr><td>F5</td><td>first person / behind / in front</td></tr>
         <tr><td>F3</td><td>debug info</td></tr>
       </table>

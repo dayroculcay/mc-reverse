@@ -5,6 +5,7 @@ export * from './items.js';
 export * from './inventory.js';
 export { blockDrops } from './loot.js';
 export * from './itemEntity.js';
+export { applyInventoryAction, throwStack } from './inventoryActions.js';
 export { Chunk, chunkKey, toChunkCoord, toLocal } from './chunk.js';
 export { World } from './world.js';
 export { TerrainGenerator, FlatGenerator } from './terrain.js';

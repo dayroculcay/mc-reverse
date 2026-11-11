@@ -537,3 +537,24 @@ damage and don't get hungry, and their bars are hidden.
 Added `/kill` for testing. Effects are original: a red edge flash and a short camera roll on a hit,
 a tilted camera while dead, synthesized hurt, eating and death sounds, and pixel-art heart and
 "ration bun" icons.
+
+### 4.6 Inventory screen (E), dropping items (Q)
+
+The screen (`web/src/client/inventoryScreen.js`) holds no game state. Every click becomes an action
+applied by `Simulation.inventoryAction` (`web/src/core/inventoryActions.js`), so a multiplayer host
+can apply the same actions for each player. The stack carried by the mouse is `player.cursor`.
+
+| Behaviour | MC source | Demo |
+|---|---|---|
+| Keys | `Options.keyInventory` (E), `keyDrop` (Q; with Ctrl, the whole stack) | E opens and closes; Esc also closes; Q / Ctrl+Q in game |
+| Left click (`ClickAction.PRIMARY`) | `AbstractContainerMenu.doClick`, `PICKUP`: empty cursor takes the whole stack; on an empty slot places all; same item merges up to max stack; different item swaps | Same |
+| Right click (`SECONDARY`) | Takes `(count + 1) / 2` (half, rounded up); places **one** | Same |
+| Shift-click | `QUICK_MOVE` → `InventoryMenu.quickMoveStack`: main inventory (menu slots 9–35) ↔ hotbar (36–44), via `moveItemStackTo`, which merges into matching stacks before using empty slots | Same, with demo slots 9–35 ↔ 0–8 |
+| Number key over a slot | `ClickType.SWAP` with that hotbar slot | Same |
+| Click outside the window | Slot `SLOT_CLICKED_OUTSIDE` (−999): left throws the carried stack, right throws one | Same |
+| Thrown items | `LivingEntity.drop`: spawns at eye height − **0.3**, speed **0.3** along the look direction, `setPickUpDelay(40)` | Same values; the small sideways spread is a demo value |
+| Closing with a stack held | `AbstractContainerMenu.removed` → `dropOrPlaceInInventory`: put it back with `placeItemBackInInventory`, drop it if it doesn't fit | Same; dying also drops the held stack |
+| Creative | `CreativeModeInventoryScreen` lists every item | Demo version: a palette of all items (left click a full stack, right click one) and a trash slot. Only usable in creative. |
+| Mouse | Opening a screen releases the mouse; closing re-captures it | Same. The pause screen doesn't appear while the inventory is open. Closing with E re-captures the mouse straight away; closing with Esc shows click-to-play, because browsers don't treat Esc as a user gesture. |
+
+The screen's look (dark rounded panel, tooltips) is the demo's own design.

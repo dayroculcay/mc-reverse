@@ -9,6 +9,7 @@ import { Hud } from './client/hud.js';
 import { SoundEngine } from './client/audio.js';
 import { loadSave, writeSave, clearSave } from './client/save.js';
 import { Chat } from './client/chat.js';
+import { InventoryScreen } from './client/inventoryScreen.js';
 import { INVENTORY_SIZE } from './core/inventory.js';
 import { itemDef } from './core/items.js';
 
@@ -34,6 +35,7 @@ const input = new InputController(canvas);
 const hud = new Hud(renderer.icons, player);
 const audio = new SoundEngine();
 const chat = new Chat({ sim, playerId: PLAYER_ID, input });
+const inventoryScreen = new InventoryScreen({ sim, playerId: PLAYER_ID, icons: renderer.icons, input });
 if (save) {
   if (Number.isFinite(save.dayTime)) sim.dayTime = save.dayTime;
   if (Number.isFinite(save.player.gravity)) player.gravity = save.player.gravity;
@@ -45,6 +47,10 @@ if (save) {
 }
 
 input.handlers.onOpenChat = (prefix) => chat.open(prefix);
+input.handlers.onOpenInventory = () => inventoryScreen.open();
+input.handlers.onCloseMenu = (byKey) => inventoryScreen.close(byKey);
+input.handlers.onMenuNumber = (n) => inventoryScreen.swapHovered(n);
+input.handlers.onDrop = (all) => sim.inventoryAction(PLAYER_ID, { type: 'dropHeld', all });
 input.handlers.onTogglePerspective = () => {
   hud.toast(renderer.cycleCamera());
   document.getElementById('crosshair').hidden = renderer.cameraMode !== 0; // MC: crosshair only in first person
@@ -129,10 +135,11 @@ function frame(now) {
   audio.setListener(cam.x, cam.y, cam.z, view.yaw);
   audio.setUnderwater(player.eyeInWater);
   chat.update();
+  inventoryScreen.render();
   hud.update(dt, { sim, renderer, audio, loading: !sim.areaReady(player) || renderer.stats().meshes < 9 });
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 // Handy for debugging from the browser console.
-window.game = { sim, player, renderer, input, hud, audio, chat };
+window.game = { sim, player, renderer, input, hud, audio, chat, inventoryScreen };

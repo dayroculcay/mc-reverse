@@ -12,6 +12,7 @@ import { TIME_MARKERS } from './daytime.js';
 import { runCommand } from './commands.js';
 import { popResource, tickItem, mergeItems, pickUpItems } from './itemEntity.js';
 import { tickHealth, respawnPlayer, die } from './health.js';
+import { applyInventoryAction } from './inventoryActions.js';
 
 export class Simulation {
   constructor({ seed = 12345, generator, loadRadius = 6, chunksPerTick = 2 } = {}) {
@@ -63,6 +64,13 @@ export class Simulation {
     const p = this.players.get(id);
     if (!p) return { ok: false, message: `No player ${id}` };
     return runCommand(this, p, line);
+  }
+
+  /** Apply an inventory-screen action (see inventoryActions.js). */
+  inventoryAction(id, action) {
+    const p = this.players.get(id);
+    if (!p) return false;
+    return applyInventoryAction(p, action, this.items, this.world.rng, this.events);
   }
 
   /** Respawn a dead player (the death screen's button). */

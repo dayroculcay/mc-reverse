@@ -260,6 +260,9 @@ export class SoundEngine {
         case 'death':
           this.playTone(300, 70, 0.6, 'sawtooth', 0.22, e.x, e.y, e.z);
           break;
+        case 'itemThrown':
+          this.playTone(700, 320, 0.09, 'sine', 0.08, e.x, e.y, e.z);
+          break;
         case 'itemPickup':
           this.playPickup(e.x, e.y, e.z);
           break;
