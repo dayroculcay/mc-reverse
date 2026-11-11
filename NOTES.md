@@ -636,6 +636,54 @@ with an orange beak and feet and a red comb.
   as a pig to fall the same height); its wings flap while falling.
 - **Not included:** sheep eating grass and shearing, cows giving milk, eggs, breeding.
 
+### 4.12 Hostile mobs
+
+`web/src/core/hostiles.js`, with stats in `mobs.js` and models in `render/mobs.js`. The
+behaviour follows the decompiled code. The models are original designs that fill the four roles,
+not the game's characters:
+
+| Role | Model |
+|---|---|
+| Zombie | Hunched slate-skinned "shambler" in a ragged cloak with glowing eyes |
+| Skeleton | Chalk-white "archer" with violet eye sockets and a bow |
+| Spider | Plum eight-legged "crawler" with yellow eyes |
+| Creeper | Rock-shelled "fuse beetle" whose orange crack pulses and swells before it blows |
+
+**Stats:**
+
+| Mob | Size (`EntityTypes`) | Health | Speed | Attack | Chase range |
+|---|---|---|---|---|---|
+| Zombie (`monster/zombie/Zombie`) | 0.6 × 1.95 | 20 (attribute default) | 0.23 | melee **3** | **35** (`FOLLOW_RANGE`) |
+| Skeleton (`monster/skeleton/AbstractSkeleton`) | 0.6 × 1.99 | 20 | 0.25 | arrows | 16 (`Mob.createMobAttributes`) |
+| Spider (`monster/spider/Spider`) | 1.4 × 0.9 | **16** | **0.3** | melee 2 (`Monster` `ATTACK_DAMAGE` default) | 16 |
+| Creeper (`monster/Creeper`) | 0.6 × 1.7 | 20 | 0.25 | explosion, `explosionRadius` **3** | 16 |
+
+**Behaviour:**
+
+| Behaviour | MC source | Demo |
+|---|---|---|
+| Darkness spawn rule | `Monster.isDarkEnoughToSpawn`: reject if raw sky light (15 under open sky, 0 underground) > `random(32)`; then require brightness, with the night sky darkening, ≤ the overworld `monsterSpawnLightTest` (uniform 0–7) | Same two rolls; the night sky gives brightness ≈ 4 (`round(15 × skyLightFactor)`). Tested: 0 % at noon, ~25 % on the open surface at midnight, 100 % under a roof. There is no torch light, so block light is 0. |
+| Where | `NaturalSpawner`: no spawns within **24** blocks of a player; solid ground with room | One attempt per player every 10 ticks in a 24–44 block ring, at a random height (so caves too). At most 20 hostiles loaded (MC's monster cap is 70); these are demo values. |
+| Which | `BiomeDefaultFeatures.monsters`: spider 100, zombie 95, skeleton 100, creeper 100 | Same weights (the other monsters in that list aren't in the demo) |
+| Despawn | `Mob.checkDespawn`: beyond **128** blocks instantly; beyond **32**, 1/800 per tick | Same |
+| Melee | `MeleeAttackGoal`: attack when in reach, then `resetAttackCooldown` = **20** ticks; knockback 0.4 (`LivingEntity.knockback`) | Same (tested: zombie hits for 3 every 20 ticks) |
+| Skeleton | `RangedBowAttackGoal(this, 1.0, 20, 15.0F)`: fire every **20** ticks within **15** blocks with line of sight. `performRangedAttack` aims at the target's `getY(0.3333)` plus distance × **0.2**, speed **1.6**, inaccuracy 14 − 4 × difficulty. `AbstractArrow`: gravity 0.05, drag 0.99, damage ⌈speed × 2⌉ | Same. The first version aimed at the upper body and every arrow sailed overhead; aiming at a third of the body height like MC fixed it. Skeletons close to ~10 blocks, then stand and shoot. |
+| Creeper | `SwellGoal`: start the fuse when the target is within **3** blocks (dist² < 9), stop beyond **7** (dist² > 49); `maxSwell` **30** ticks; then `Explosion` radius 3 | Same (tested: hiss → 30 ticks → explosion; walking 12 blocks away defuses it) |
+| Explosion | Damage per entity: impact = (1 − dist / 2r) × exposure, damage = (impact² + impact) / 2 × 7 × 2r + 1; blocks broken by rays limited by blast resistance; broken blocks drop with probability 1/r | The same damage formula (exposure taken as 1), pushing players away. Blocks are broken within a jittered sphere, harder blocks resisting a little (simplified rays); drops with probability 1/r. Plants on broken blocks pop off. |
+| Sunlight | Zombies and skeletons catch fire in daylight under open sky | Simplified: 1 damage per second instead of fire |
+| Spiders | Neutral in bright light | Don't pick targets during the day |
+| Player attacks | Fist damage `ATTACK_DAMAGE` 1; stone pickaxe 3, stone shovel 3.5, stone axe 9 (`Items.STONE_*`); entity reach 3; the same 10-tick hurt grace as players | A fresh left click hits the first mob along your view within 3 blocks (if nearer than the block you're looking at). Mobs flash red, get knocked back, and die with a puff. Tested: an axe kills a zombie in 3 hits. There's no attack-cooldown meter. |
+| `/summon` | `SummonCommand` | `/summon <type> [x y z]` (default 3 blocks ahead); host only |
+
+**Multiplayer:**
+- Only the host simulates mobs and arrows; clients get them in each `state` (plus hurt flash and
+  fuse progress).
+- Knockback is sent only to the player who was hit, as a `knockback` event their own physics
+  applies, because clients own their movement (§5). Tested with two clients.
+
+**Not included:** armour, difficulty settings, mob drops, burning visuals, zombies breaking doors,
+spiders climbing walls, cave spiders.
+
 ---
 
 ## 5. Stage 7: local-network multiplayer (web demo)

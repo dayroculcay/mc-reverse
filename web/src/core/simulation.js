@@ -14,7 +14,9 @@ import { popResource, tickItem, mergeItems, pickUpItems } from './itemEntity.js'
 import { tickHealth, respawnPlayer, die } from './health.js';
 import { applyInventoryAction } from './inventoryActions.js';
 import { applyClientMove } from './serverMove.js';
-import { spawnAnimalsInChunk, tickMob } from './mobs.js';
+import { spawnAnimalsInChunk, tickMob, mobStats } from './mobs.js';
+import { thinkHostile, tickProjectiles, tickHostileSpawning, playerAttack } from './hostiles.js';
+import { swingArm } from './player.js';
 
 export class Simulation {
   constructor({ seed = 12345, generator, loadRadius = 6, chunksPerTick = 2 } = {}) {
@@ -27,7 +29,8 @@ export class Simulation {
     this.chunksPerTick = chunksPerTick;
     this.events = []; // events produced since the last drainEvents()
     this.items = new Map(); // dropped item entities by id (itemEntity.js)
-    this.mobs = new Map(); // pigs by id (mobs.js); simulated only where the world is authoritative
+    this.mobs = new Map(); // animals and hostiles by id (mobs.js / hostiles.js); simulated only where authoritative
+    this.projectiles = new Map(); // arrows (hostiles.js)
     this.world.on((e) => this.events.push(e));
   }
 
@@ -213,15 +216,24 @@ export class Simulation {
       if (!tickItem(this.world, item)) this.items.delete(item.id);
     }
     mergeItems(this.items, this.tick);
+    if (this.hostileSpawning !== false) tickHostileSpawning(this, this.world.rng);
     for (const m of [...this.mobs.values()]) {
       if (!this.world.isLoadedAt(Math.floor(m.x), Math.floor(m.z))) continue; // frozen in unloaded chunks
+      if (mobStats(m.type).hostile && !thinkHostile(this, m, this.world.rng)) continue;
+      if (!this.mobs.has(m.id)) continue;
       if (!tickMob(this.world, m, this.world.rng)) this.mobs.delete(m.id);
     }
+    tickProjectiles(this);
     for (const p of all) pickUpItems(this.items, p, this.events);
   }
 
   /** Breaking/placing for one input, spawning any drops. */
   interact(p, input, all) {
+    // A fresh left click hits a mob in reach before any block behind it.
+    if (input.attack && !p.lastInput?.attack && !p.dead && playerAttack(this, p)) {
+      swingArm(p);
+      input = { ...input, attack: false };
+    }
     const before = this.events.length;
     updateInteraction(this.world, p, input, p.lastInput, all, this.events);
     for (let i = before; i < this.events.length; i++) {

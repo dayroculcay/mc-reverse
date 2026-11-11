@@ -128,6 +128,13 @@ export class RemoteSim extends Simulation {
             this.ackTeleport = e.id;
             continue;
           }
+          if (e.type === 'knockback') {
+            if (e.playerId === this.selfId) {
+              const p = this.self;
+              p.vx = p.vx / 2 + e.vx; p.vz = p.vz / 2 + e.vz; p.vy = Math.min(0.4, p.vy / 2 + e.vy);
+            }
+            continue;
+          }
           if (e.playerId === this.selfId && OWN_MOVEMENT_EVENTS.has(e.type)) continue;
           this.netEvents.push(e);
         }
@@ -175,6 +182,12 @@ export class RemoteSim extends Simulation {
         ...m, prevX: prev?.x ?? m.x, prevY: prev?.y ?? m.y, prevZ: prev?.z ?? m.z,
         prevWalkAnimPos: prev?.walkAnimPos ?? m.walkAnimPos, prevWalkAnimSpeed: prev?.walkAnimSpeed ?? m.walkAnimSpeed,
       });
+    }
+    const oldArrows = this.projectiles;
+    this.projectiles = new Map();
+    for (const a of s.projectiles ?? []) {
+      const prev = oldArrows.get(a.id);
+      this.projectiles.set(a.id, { ...a, prevX: prev?.x ?? a.x, prevY: prev?.y ?? a.y, prevZ: prev?.z ?? a.z });
     }
     const old = this.items;
     this.items = new Map();

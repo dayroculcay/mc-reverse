@@ -13,6 +13,9 @@
 //                                           like RangedAttribute.sanitizeValue (/gravity rejects them)
 import { PHYS } from './constants.js';
 import { DAY_LENGTH, TIME_MARKERS, timeOfDay } from './daytime.js';
+import { createMob, ANIMALS, HOSTILES } from './mobs.js';
+
+const MOB_TYPES = [...Object.keys(ANIMALS), ...Object.keys(HOSTILES)];
 
 const GAME_MODES = { survival: 'Survival Mode', creative: 'Creative Mode' };
 const UNSUPPORTED_MODES = ['adventure', 'spectator'];
@@ -183,6 +186,24 @@ COMMANDS.attribute = {
       return ok(`Base ${id} of ${p.id} set to ${clamped}${note}`);
     }
     return fail(`Usage: ${ATTRIBUTE_USAGE}`);
+  },
+};
+
+// /summon <type> [x y z] (MC SummonCommand): spawn a mob; default 3 blocks in front of you.
+COMMANDS.summon = {
+  usage: '/summon <pig|cow|sheep|chicken|zombie|skeleton|spider|creeper> [x y z]',
+  run(sim, p, [type, ...xyz]) {
+    if (!type || !MOB_TYPES.includes(type.replace('minecraft:', ''))) return fail(`Usage: ${COMMANDS.summon.usage}`);
+    type = type.replace('minecraft:', '');
+    let x = p.x - Math.sin(p.yaw) * 3, y = p.y, z = p.z - Math.cos(p.yaw) * 3;
+    if (xyz.length === 3) {
+      x = parseCoordinate(xyz[0], p.x, true); y = parseCoordinate(xyz[1], p.y, false); z = parseCoordinate(xyz[2], p.z, true);
+      if ([x, y, z].some((v) => v === null || !Number.isFinite(v))) return fail('Invalid coordinates');
+    }
+    if (sim.networked) return fail('Only the host can summon');
+    const m = createMob(type, x, y, z, sim.world.rng);
+    sim.mobs.set(m.id, m);
+    return ok(`Summoned a new ${type}`);
   },
 };
 

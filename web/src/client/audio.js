@@ -260,6 +260,24 @@ export class SoundEngine {
         case 'death':
           this.playTone(300, 70, 0.6, 'sawtooth', 0.22, e.x, e.y, e.z);
           break;
+        case 'hiss': {
+          // Rising filtered noise for the fuse beetle.
+          for (let i = 0; i < 6; i++) setTimeout(() => this.play('sand', 'step', e.x, e.y, e.z, 1.4 + i * 0.25), i * 120);
+          break;
+        }
+        case 'explosion':
+          this.playTone(120, 30, 1.1, 'sawtooth', 0.5, e.x, e.y, e.z);
+          for (let i = 0; i < 4; i++) setTimeout(() => this.play('gravel', 'break', e.x, e.y, e.z, 2.2), i * 70);
+          break;
+        case 'bowShot':
+          this.playTone(520, 260, 0.12, 'triangle', 0.18, e.x, e.y, e.z);
+          break;
+        case 'mobHurt':
+          this.playTone(e.mobType === 'chicken' ? 900 : 300, e.mobType === 'chicken' ? 600 : 180, 0.15, 'square', 0.12, e.x, e.y, e.z);
+          break;
+        case 'mobDeath':
+          this.playTone(260, 60, 0.4, 'square', 0.14, e.x, e.y, e.z);
+          break;
         case 'itemThrown':
           this.playTone(700, 320, 0.09, 'sine', 0.08, e.x, e.y, e.z);
           break;

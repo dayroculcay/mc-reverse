@@ -379,6 +379,7 @@ export class WorldRenderer {
     this.particles.update(dt);
     this.itemEntities.update(this.sim.items, alpha);
     this.mobRenderer.update(this.sim.mobs, alpha);
+    this.mobRenderer.updateArrows(this.sim.projectiles, alpha);
     this.updatePlayerModels(alpha, view);
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
