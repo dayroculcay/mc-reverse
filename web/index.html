@@ -31,6 +31,14 @@
     .panel td { padding: 2px 10px; }
     .panel td:first-child { color: #ffd479; white-space: nowrap; }
     #pause { cursor: pointer; }
+    #start { z-index: 8; }
+    #start[hidden] { display: none; }
+    #start label { display: block; margin: 4px 0 6px; color: #cfd6e0; font-size: 13px; text-align: left; }
+    #name-input { width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; font-size: 16px; color: #fff; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.35); border-radius: 4px; outline: none; }
+    #name-input:focus { border-color: #ffd479; }
+    #name-error { min-height: 18px; color: #ff8a80; font-size: 12px; text-align: left; margin: 4px 0 8px; }
+    #play { font: inherit; font-size: 15px; padding: 8px 30px; cursor: pointer; background: #3a7d44; color: #fff; border: 2px solid #8fd19e; border-radius: 4px; }
+    #play:hover { background: #46914f; }
     .panel p.small { font-size: 12px; margin: 14px 0 0; color: #9aa4b2; }
     #loading { pointer-events: none; }
     #hint { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); color: #fff; font-size: 13px; background: rgba(0,0,0,.5); padding: 4px 10px; border-radius: 3px; pointer-events: none; }
@@ -101,6 +109,16 @@
   <div id="chat"><div id="chat-log"></div><input id="chat-input" hidden autocomplete="off" spellcheck="false" maxlength="256"></div>
   <pre id="debug" hidden></pre>
 
+  <div id="start" class="screen" hidden>
+    <div class="panel">
+      <h1>Voxel Sandbox</h1>
+      <p>Choose a name. Other players see it above your head.</p>
+      <label for="name-input">Your name</label>
+      <input id="name-input" maxlength="16" autocomplete="off" spellcheck="false">
+      <div id="name-error"></div>
+      <button id="play">Play</button>
+    </div>
+  </div>
   <div id="pause" class="screen">
     <div class="panel">
       <h1>Voxel Sandbox</h1>

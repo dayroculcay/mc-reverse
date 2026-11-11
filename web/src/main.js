@@ -22,19 +22,54 @@ const MAX_TICKS_PER_FRAME = 5;
 const SAVE_INTERVAL_MS = 10000;
 const loadRadius = Number(params.get('radius') ?? 8);
 
-/** Player name: ?name=..., else remembered in this browser, else a random one. */
-function playerName() {
-  const valid = (n) => typeof n === 'string' && /^[A-Za-z0-9_-]{1,16}$/.test(n);
+const NAME_RE = /^[A-Za-z0-9_-]{1,16}$/;
+const NAME_KEY = 'voxel-sandbox:name';
+
+/** The name to suggest: ?name=..., else the one remembered in this browser, else a random one. */
+function suggestedName() {
   let name = params.get('name');
   try {
-    if (!valid(name)) name = localStorage.getItem('voxel-sandbox:name');
-    if (!valid(name)) name = `Player${Math.floor(Math.random() * 9000 + 1000)}`;
-    localStorage.setItem('voxel-sandbox:name', name);
-  } catch {
-    if (!valid(name)) name = `Player${Math.floor(Math.random() * 9000 + 1000)}`;
-  }
-  return name;
+    if (!NAME_RE.test(name ?? '')) name = localStorage.getItem(NAME_KEY);
+  } catch { /* storage blocked */ }
+  return NAME_RE.test(name ?? '') ? name : `Player${Math.floor(Math.random() * 9000 + 1000)}`;
 }
+
+/**
+ * Start screen: ask for a name before joining. Resolves with the chosen name
+ * once the player presses Play (or Enter). ?autostart skips it (tests).
+ */
+function askForName() {
+  const screen = document.getElementById('start');
+  const field = document.getElementById('name-input');
+  const error = document.getElementById('name-error');
+  field.value = suggestedName();
+  if (params.has('autostart') || params.has('shot')) return Promise.resolve({ name: field.value, byUser: false });
+  screen.hidden = false;
+  field.focus();
+  field.select();
+  return new Promise((resolve) => {
+    const go = () => {
+      const name = field.value.trim();
+      if (!NAME_RE.test(name)) {
+        error.textContent = 'Use 1–16 letters, numbers, _ or -';
+        field.focus();
+        return;
+      }
+      try {
+        localStorage.setItem(NAME_KEY, name);
+      } catch { /* storage blocked: still play */ }
+      screen.hidden = true;
+      resolve({ name, byUser: true });
+    };
+    document.getElementById('play').addEventListener('click', go);
+    field.addEventListener('keydown', (e) => {
+      error.textContent = '';
+      if (e.key === 'Enter') go();
+    });
+  });
+}
+
+const start = await askForName();
 
 // Join the host that served this page; fall back to single-player if there isn't one.
 let sim = null;
@@ -43,7 +78,7 @@ let PLAYER_ID = 'local';
 const netStatus = document.getElementById('net-status');
 if (!params.has('offline') && location.protocol.startsWith('http')) {
   try {
-    const { ws, welcome } = await connect(`ws://${location.host}/ws`, playerName());
+    const { ws, welcome } = await connect(`ws://${location.host}/ws`, start.name);
     sim = new RemoteSim(ws, welcome, { loadRadius });
     PLAYER_ID = welcome.id;
   } catch {
@@ -59,6 +94,7 @@ if (!networked) {
   sim = new Simulation({ seed, loadRadius, chunksPerTick: 3 });
   if (save) sim.world.importEdits(save.edits); // applied as chunks load
   sim.addPlayer(PLAYER_ID, save ? { spawn: save.player, mode: save.player.mode } : {});
+  sim.players.get(PLAYER_ID).name = start.name;
 } else seed = sim.world.seed;
 const player = sim.players.get(PLAYER_ID);
 const updateNetStatus = () => {
@@ -134,6 +170,8 @@ document.getElementById('pause').addEventListener('click', () => input.start());
 // Browsers only allow audio after a user gesture.
 for (const type of ['mousedown', 'keydown']) document.addEventListener(type, () => audio.unlock());
 hud.setPaused(!params.has('shot')); // ?shot hides the pause screen (headless screenshots)
+// The Play click counts as a user gesture, so capture the mouse right away.
+if (start.byUser) input.start();
 if (params.has('debug')) hud.showDebug = true;
 
 // ---- saving ------------------------------------------------------------------
