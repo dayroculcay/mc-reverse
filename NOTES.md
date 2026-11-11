@@ -684,6 +684,29 @@ not the game's characters:
 **Not included:** armour, difficulty settings, mob drops, burning visuals, zombies breaking doors,
 spiders climbing walls, cave spiders.
 
+### 4.13 Weather (rain)
+
+`web/src/core/weather.js` (the cycle, run by the host) and `web/src/render/rain.js`. Rain streaks
+and the rain sound (looping filtered noise, muffled under a roof) are original.
+
+| Behaviour | MC source | Demo |
+|---|---|---|
+| Clear spell length | `ServerLevel.RAIN_DELAY = UniformInt.of(12000, 180000)` | Same (0.5–7.5 in-game days) |
+| Rain length | `ServerLevel.RAIN_DURATION = UniformInt.of(12000, 24000)` | Same. Tested over 3 million ticks: every spell within range. |
+| Fade in and out | `ServerLevel` moves `rainLevel` by **0.01** per tick toward 0 or 1 | Same (100 ticks = 5 s) |
+| Command | `WeatherCommand`: `/weather clear\|rain\|thunder [duration]`; without a duration (`DEFAULT_TIME` −1) a random length is drawn from the ranges above | `/weather clear\|rain [duration]`, with durations in ticks or `s`/`d` units (§4.1). Thunder isn't modelled. |
+| Sky colour | `WeatherAttributes.RAIN`: `SKY_COLOR` `BlendToGray(0.6, 0.75)` | Sky and horizon blend toward their luminance × 0.6, by 0.75 × rain level |
+| Fog | `FOG_COLOR` multiplied by (0.5, 0.5, 0.6) | Same, scaled by rain level |
+| Brightness | `SKY_LIGHT_FACTOR` alpha-blended toward **0.24** with alpha **0.3125** | Same (noon light 1.0 → 0.76 in full rain) |
+| Stars and sunset | `STAR_BRIGHTNESS` set to 0; `SUNRISE_SUNSET_COLOR` muted | Stars hidden; sun and moon fade out; the dusk glow is reduced |
+
+- **Where rain falls:** drops stop at the first solid or opaque block (or water) in their column,
+  so roofs and caves stay dry.
+- **Multiplayer:** the host sends `{raining, rainLevel}` in every state, so everyone gets the same
+  weather (tested with two clients). It is saved with the world.
+- **Not included:** thunder and lightning, snow in cold biomes, puddle splashes, rain putting out
+  burning mobs.
+
 ---
 
 ## 5. Stage 7: local-network multiplayer (web demo)

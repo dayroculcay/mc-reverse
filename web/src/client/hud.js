@@ -168,6 +168,7 @@ export class Hud {
       t ? `Target ${blockDef(t.block).name} @ ${t.x} ${t.y} ${t.z}  face ${t.face.x},${t.face.y},${t.face.z}  dist ${f(t.distance, 2)}`
         : 'Target none',
       `Mining ${p.mining.active ? `${f(p.mining.progress * 100, 0)}% (${p.mining.ticks} ticks)` : '-'}  breakDelay ${p.breakDelay}`,
+      `Weather ${sim.weather?.raining ? 'rain' : 'clear'} (level ${f(sim.weather?.rainLevel ?? 0, 2)})   mobs ${sim.mobs?.size ?? 0}`,
       `Chunks loaded ${sim.world.chunks.size}  meshed ${r.meshes}  pending ${r.pending}`,
       `Draw calls ${r.calls}  triangles ${r.triangles}`,
     ].join('\n');

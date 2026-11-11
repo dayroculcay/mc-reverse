@@ -14,6 +14,7 @@
 import { PHYS } from './constants.js';
 import { DAY_LENGTH, TIME_MARKERS, timeOfDay } from './daytime.js';
 import { createMob, ANIMALS, HOSTILES } from './mobs.js';
+import { setWeather } from './weather.js';
 
 const MOB_TYPES = [...Object.keys(ANIMALS), ...Object.keys(HOSTILES)];
 
@@ -204,6 +205,22 @@ COMMANDS.summon = {
     const m = createMob(type, x, y, z, sim.world.rng);
     sim.mobs.set(m.id, m);
     return ok(`Summoned a new ${type}`);
+  },
+};
+
+// /weather clear|rain [duration] (MC WeatherCommand; thunder isn't modelled).
+COMMANDS.weather = {
+  usage: '/weather <clear|rain> [duration, e.g. 600 or 5m... ticks/s/d]',
+  run(sim, p, [kind, duration]) {
+    if (kind === 'thunder') return fail("Thunder isn't part of this demo; try /weather rain");
+    if (kind !== 'clear' && kind !== 'rain') return fail(`Usage: ${COMMANDS.weather.usage}`);
+    let ticks;
+    if (duration !== undefined) {
+      ticks = parseTime(duration);
+      if (ticks === null) return fail(`Invalid duration: ${duration}`);
+    }
+    setWeather(sim.weather, kind, ticks, sim.world.rng);
+    return ok(kind === 'clear' ? 'Set the weather to clear' : 'Set the weather to rain');
   },
 };
 

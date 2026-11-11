@@ -139,6 +139,16 @@ test('two clients share one world through the host', async (t) => {
     host.sim.mobs.delete(z.id);
   });
 
+  await t.test('/weather rain from one player makes it rain for everyone', async () => {
+    a.send({ type: 'command', req: 31, line: '/weather rain' });
+    for (let i = 0; i < 4; i++) { a.tick(); b.tick(); await sleep(55); }
+    assert.equal(b.last().weather.raining, true);
+    assert.ok(b.last().weather.rainLevel > 0, 'rain level ramping up for bob');
+    a.send({ type: 'command', req: 32, line: '/weather clear' });
+    await sleep(120);
+    assert.equal(b.last().weather.raining, false);
+  });
+
   await t.test('private state (inventory, health) only goes to its owner', async () => {
     const s = b.last();
     assert.ok(Array.isArray(s.you.inventory) && s.you.health > 0);

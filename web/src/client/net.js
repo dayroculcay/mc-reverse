@@ -161,6 +161,7 @@ export class RemoteSim extends Simulation {
     if (!s) return;
     this.latestState = null;
     this.dayTime = s.dayTime;
+    if (s.weather) Object.assign(this.weather, s.weather);
     const seen = new Set([this.selfId]);
     for (const o of s.players) {
       seen.add(o.id);

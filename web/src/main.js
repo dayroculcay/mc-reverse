@@ -13,6 +13,7 @@ import { InventoryScreen } from './client/inventoryScreen.js';
 import { INVENTORY_SIZE } from './core/inventory.js';
 import { itemDef } from './core/items.js';
 import { connect, RemoteSim } from './client/net.js';
+import { skyExposed } from './core/hostiles.js';
 
 const validInventory = (inv) => Array.isArray(inv) && inv.length === INVENTORY_SIZE
   && inv.every((s) => s === null || (itemDef(s?.item) && Number.isInteger(s.count) && s.count > 0));
@@ -222,6 +223,7 @@ function frame(now) {
   const cam = renderer.camera.position;
   audio.setListener(cam.x, cam.y, cam.z, view.yaw);
   audio.setUnderwater(player.eyeInWater);
+  if (sim.tick % 5 === 0) audio.setRain(sim.weather?.rainLevel ?? 0, !skyExposed(sim.world, Math.floor(player.x), Math.floor(player.y + 2), Math.floor(player.z)));
   chat.update();
   inventoryScreen.render();
   hud.update(dt, { sim, renderer, audio, loading: !sim.areaReady(player) || renderer.stats().meshes < 9 });

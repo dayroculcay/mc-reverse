@@ -171,13 +171,17 @@ export class SkyRenderer {
       this.domeUniforms.uHorizon.value.copy(colors.horizon);
       this.domeUniforms.uGlowStrength.value = colors.glow;
       this.domeUniforms.uSunDir.value.set(colors.sunDir.x, colors.sunDir.y, colors.sunDir.z);
+      this.rain = colors.rain ?? 0;
     }
     this.group.visible = visible;
     if (!visible) return;
     this.group.position.copy(camera.position);
     // Sun angle 0 = overhead at noon; positive turns toward the west (-X).
     this.rotor.rotation.z = sunAngle(time);
-    this.starMaterial.opacity = Math.min(1, starBrightness(time) * 2);
+    // Rain hides the stars (STAR_BRIGHTNESS set to 0) and fades the sun and moon.
+    this.starMaterial.opacity = Math.min(1, starBrightness(time) * 2) * (1 - (this.rain ?? 0));
+    this.sun.material.opacity = 1 - (this.rain ?? 0);
+    this.moon.material.opacity = 1 - (this.rain ?? 0);
     this.stars.visible = this.starMaterial.opacity > 0.01;
     const phase = moonPhase(time);
     if (phase !== this.phase) {
