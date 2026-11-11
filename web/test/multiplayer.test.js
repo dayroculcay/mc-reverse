@@ -120,7 +120,23 @@ test('two clients share one world through the host', async (t) => {
     assert.ok(Array.isArray(b.last().mobs));
     const ids = (c) => c.last().mobs.map((m) => m.id).sort().join(',');
     assert.equal(ids(a), ids(b), 'both clients see the same animals');
-    for (const m of b.last().mobs) assert.ok(['pig', 'cow', 'sheep', 'chicken'].includes(m.type), m.type);
+    for (const m of b.last().mobs) assert.ok(['pig', 'cow', 'sheep', 'chicken', 'zombie', 'skeleton', 'spider', 'creeper'].includes(m.type), m.type);
+  });
+
+  await t.test('a zombie hit reaches its victim as hurt + knockback, only for that player', async () => {
+    const { createMob } = await import('../src/core/mobs.js');
+    const alice = host.sim.players.get(a.welcome.id);
+    const z = createMob('zombie', alice.x + 1, alice.y, alice.z, Math.random);
+    host.sim.mobs.set(z.id, z);
+    const aBefore = a.states.length, bBefore = b.states.length;
+    for (let i = 0; i < 6; i++) { a.tick(); b.tick(); await sleep(55); }
+    const aEvents = a.states.slice(aBefore).flatMap((s) => [...s.events, ...(s.you.health < 20 ? [{ type: 'lowHealth' }] : [])]);
+    const bEvents = b.states.slice(bBefore).flatMap((s) => s.events);
+    assert.ok(aEvents.some((e) => e.type === 'knockback' && e.playerId === a.welcome.id), 'alice got her knockback');
+    assert.ok(aEvents.some((e) => e.type === 'hurt' && e.amount === 3), 'zombie hit for 3');
+    assert.ok(!bEvents.some((e) => e.type === 'knockback'), 'bob did not get alice\'s knockback');
+    assert.ok(b.last().mobs.some((m) => m.type === 'zombie'), 'bob sees the zombie');
+    host.sim.mobs.delete(z.id);
   });
 
   await t.test('private state (inventory, health) only goes to its owner', async () => {

@@ -115,6 +115,18 @@ export class Particles {
   handleEvents(events) {
     for (const e of events) {
       if (e.type === 'blockBroken') this.burst(e.x, e.y, e.z, e.block);
+      else if (e.type === 'explosion') {
+        for (let n = 0; n < 90; n++) {
+          const a = Math.random() * Math.PI * 2, u = Math.random() * 2 - 1, s = Math.sqrt(1 - u * u), v = 3 + Math.random() * 5;
+          const g = 0.25 + Math.random() * 0.5;
+          this.spawn(e.x, e.y, e.z, Math.cos(a) * s * v, u * v + 2, Math.sin(a) * s * v, [g, g, g], 0.5 + Math.random() * 0.7);
+        }
+      } else if (e.type === 'mobDeath') {
+        for (let n = 0; n < 24; n++) {
+          this.spawn(e.x + Math.random() - 0.5, e.y + Math.random(), e.z + Math.random() - 0.5,
+            (Math.random() - 0.5) * 1.5, 1 + Math.random() * 2, (Math.random() - 0.5) * 1.5, [0.85, 0.85, 0.85], 0.5 + Math.random() * 0.4);
+        }
+      }
       else if (e.type === 'blockHit') this.chips(e.x, e.y, e.z, e.block, e.face);
     }
   }

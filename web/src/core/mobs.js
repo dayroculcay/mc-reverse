@@ -15,6 +15,16 @@ export const ANIMALS = Object.freeze({
 });
 const TOTAL_WEIGHT = Object.values(ANIMALS).reduce((n, a) => n + a.weight, 0);
 
+// Hostile mobs (§4.12): size from EntityTypes; health 20 and damage 2 are the
+// Monster attribute defaults unless the mob overrides them; follow range 16 (Mob) or 35 (Zombie).
+export const HOSTILES = Object.freeze({
+  zombie: { width: 0.6, height: 1.95, speed: 0.23, health: 20, damage: 3, follow: 35, burns: true, hostile: true },
+  skeleton: { width: 0.6, height: 1.99, speed: 0.25, health: 20, follow: 16, burns: true, hostile: true },
+  spider: { width: 1.4, height: 0.9, speed: 0.3, health: 16, damage: 2, follow: 16, dayNeutral: true, hostile: true },
+  creeper: { width: 0.6, height: 1.7, speed: 0.25, health: 20, follow: 16, fuse: 30, radius: 3, hostile: true },
+});
+export const mobStats = (type) => ANIMALS[type] ?? HOSTILES[type] ?? ANIMALS.pig;
+
 export const PIG = Object.freeze({
   ...ANIMALS.pig,
   strollInterval: 120, // RandomStrollGoal.DEFAULT_INTERVAL: ~1 new walk per 120 ticks
@@ -43,15 +53,17 @@ export function createMob(type, x, y, z, rng) {
     id: nextMobId++, type,
     x, y, z, prevX: x, prevY: y, prevZ: z,
     vx: 0, vy: 0, vz: 0, yaw: rng() * Math.PI * 2, onGround: false,
-    target: null, health: ANIMALS[type].health,
+    target: null, health: mobStats(type).health,
+    hurtCooldown: 0, lastHurt: 0, hurtTime: 99, attackCooldown: 0, swell: 0, swingTime: 99,
     walkAnimPos: 0, walkAnimSpeed: 0, prevWalkAnimPos: 0, prevWalkAnimSpeed: 0,
   };
 }
 
 export const createPig = (x, y, z, rng) => createMob('pig', x, y, z, rng);
 
+export const mobBox = (m, x = m.x, y = m.y, z = m.z) => box(m, x, y, z);
 const box = (m, x = m.x, y = m.y, z = m.z) => {
-  const t = ANIMALS[m.type] ?? ANIMALS.pig;
+  const t = mobStats(m.type);
   const h = t.width / 2;
   return { minX: x - h, minY: y, minZ: z - h, maxX: x + h, maxY: y + t.height, maxZ: z + h };
 };
@@ -120,14 +132,19 @@ export function tickMob(world, m, rng) {
   m.prevWalkAnimPos = m.walkAnimPos;
   m.prevWalkAnimSpeed = m.walkAnimSpeed;
 
-  // RandomStrollGoal: on average once per interval, choose somewhere to walk.
-  if (!m.target && rng() * PIG.strollInterval < 1) m.target = pickStrollTarget(world, m, rng);
+  m.swingTime = (m.swingTime ?? 99) + 1;
+  if (!mobStats(m.type).hostile) {
+    if (m.hurtCooldown > 0) m.hurtCooldown--;
+    m.hurtTime = (m.hurtTime ?? 99) + 1;
+  }
+  // RandomStrollGoal: on average once per interval, choose somewhere to walk (not while chasing).
+  if (!m.target && !m.chasing && rng() * PIG.strollInterval < 1) m.target = pickStrollTarget(world, m, rng);
 
   let forward = 0;
   if (m.target) {
     const dx = m.target.x - m.x, dz = m.target.z - m.z;
     const dist = Math.hypot(dx, dz);
-    if (dist < 0.6) m.target = null;
+    if (dist < 0.6) { if (!m.chasing) m.target = null; }
     else {
       // Turn toward the target, at most 90° per tick (MC MoveControl.rotlerp).
       const want = Math.atan2(-dx, -dz);
@@ -144,7 +161,7 @@ export function tickMob(world, m, rng) {
   // Movement like a player (same drag/gravity), mob speed 0.25 as acceleration scale.
   const friction = m.onGround ? blockDef(world.getBlock(Math.floor(m.x), Math.floor(m.y - 0.5), Math.floor(m.z))).friction : 1;
   if (forward) {
-    const speed = (ANIMALS[m.type] ?? ANIMALS.pig).speed;
+    const speed = mobStats(m.type).speed;
     const accel = m.onGround ? speed * speed : 0.02 * speed;
     m.vx += -Math.sin(m.yaw) * accel;
     m.vz += -Math.cos(m.yaw) * accel;
@@ -162,7 +179,7 @@ export function tickMob(world, m, rng) {
   if (hitH && m.onGround && forward && !unsafeAhead(world, m.x - Math.sin(m.yaw) * 0.75, m.y + 1, m.z - Math.cos(m.yaw) * 0.75)) m.vy = PHYS.jumpVelocity;
   m.vy = (m.vy - PHYS.gravity) * PHYS.verticalDrag;
   // Chickens flutter: falling speed x0.6 every tick (MC Chicken.aiStep).
-  const slowFall = ANIMALS[m.type]?.slowFall;
+  const slowFall = mobStats(m.type).slowFall;
   if (slowFall && !m.onGround && m.vy < 0) m.vy *= slowFall;
   m.vx *= friction * PHYS.horizontalDrag;
   m.vz *= friction * PHYS.horizontalDrag;
