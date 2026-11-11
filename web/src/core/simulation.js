@@ -13,6 +13,7 @@ import { runCommand } from './commands.js';
 import { popResource, tickItem, mergeItems, pickUpItems } from './itemEntity.js';
 import { tickHealth, respawnPlayer, die } from './health.js';
 import { applyInventoryAction } from './inventoryActions.js';
+import { applyClientMove } from './serverMove.js';
 
 export class Simulation {
   constructor({ seed = 12345, generator, loadRadius = 6, chunksPerTick = 2 } = {}) {
@@ -76,7 +77,35 @@ export class Simulation {
   /** Respawn a dead player (the death screen's button). */
   respawn(id) {
     const p = this.players.get(id);
-    if (p?.dead) respawnPlayer(p);
+    if (!p?.dead) return;
+    respawnPlayer(p);
+    this.teleportPlayer(p, p.spawn.x, p.spawn.y, p.spawn.z);
+  }
+
+  /**
+   * Move a player from the host side (/tp, respawn, a rejected move). Bumps
+   * teleportId and emits an event so a networked client snaps to it
+   * (MC ClientboundPlayerPositionPacket + ServerboundAcceptTeleportationPacket).
+   */
+  teleportPlayer(p, x, y, z) {
+    p.x = p.prevX = x;
+    p.y = p.prevY = y;
+    p.z = p.prevZ = z;
+    p.vx = p.vy = p.vz = 0;
+    p.fallDistance = 0;
+    p.teleportId++;
+    this.events.push({ type: 'teleport', playerId: p.id, id: p.teleportId, x, y, z });
+  }
+
+  /**
+   * Queue a networked client's tick: its movement report plus the input it
+   * used, processed in order on the next step() (players with p.remote).
+   */
+  queueClientTick(id, msg) {
+    const p = this.players.get(id);
+    if (!p) return;
+    (p.moveQueue ??= []).push(msg);
+    if (p.moveQueue.length > 20) p.moveQueue.splice(0, p.moveQueue.length - 20); // a stalled client can't flood us
   }
 
   /** Kill a player immediately (/kill). */
@@ -165,13 +194,12 @@ export class Simulation {
         continue; // waiting for respawn()
       }
       const start = this.events.length;
-      stepPlayer(this.world, p, input, this.events);
-      const before = this.events.length;
-      updateInteraction(this.world, p, input, p.lastInput, all, this.events);
-      for (let i = before; i < this.events.length; i++) {
-        const e = this.events[i];
-        if (e.type === 'blockBroken') for (const d of e.drops ?? []) this.spawnItem(popResource(e.x, e.y, e.z, d.item, d.count, this.world.rng));
+      if (p.remote) {
+        this.stepRemotePlayer(p, all, start);
+        continue;
       }
+      stepPlayer(this.world, p, input, this.events);
+      this.interact(p, input, all);
       tickHealth(p, input, this.events.slice(start), this.events, this.items, this.world.rng);
       p.lastInput = input;
     }
@@ -183,6 +211,39 @@ export class Simulation {
     }
     mergeItems(this.items, this.tick);
     for (const p of all) pickUpItems(this.items, p, this.events);
+  }
+
+  /** Breaking/placing for one input, spawning any drops. */
+  interact(p, input, all) {
+    const before = this.events.length;
+    updateInteraction(this.world, p, input, p.lastInput, all, this.events);
+    for (let i = before; i < this.events.length; i++) {
+      const e = this.events[i];
+      if (e.type === 'blockBroken') for (const d of e.drops ?? []) this.spawnItem(popResource(e.x, e.y, e.z, d.item, d.count, this.world.rng));
+    }
+  }
+
+  /** A networked player: apply each queued client tick, then health once. */
+  stepRemotePlayer(p, all, start) {
+    const queue = p.moveQueue ?? [];
+    p.moveQueue = [];
+    p.prevX = p.x; p.prevY = p.y; p.prevZ = p.z;
+    p.prevWalkAnimPos = p.walkAnimPos;
+    p.prevWalkAnimSpeed = p.walkAnimSpeed;
+    let input = p.lastInput;
+    for (const msg of queue) {
+      input = { ...emptyInput(), ...msg.input };
+      const result = applyClientMove(this.world, p, msg, this.events);
+      if (result.snapBack) this.teleportPlayer(p, p.x, p.y, p.z);
+      if (input.slot >= 0 && input.slot < 9) p.slot = input.slot;
+      p.yaw = Number.isFinite(input.yaw) ? input.yaw : p.yaw;
+      p.pitch = Number.isFinite(input.pitch) ? input.pitch : p.pitch;
+      this.interact(p, input, all);
+      p.lastInput = input;
+    }
+    // Keep the arm swing and eating timers running at the host's tick rate.
+    if (p.swinging && ++p.swingTime >= 6) { p.swinging = false; p.swingTime = 0; }
+    tickHealth(p, input, this.events.slice(start), this.events, this.items, this.world.rng);
   }
 
   spawnItem(entity) {

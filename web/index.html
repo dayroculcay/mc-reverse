@@ -69,6 +69,7 @@
     #chat-log .line.echo { color: #c9d1d9; }
     #chat-log .line.error { color: #ff8a80; }
     #chat-log .line.chat { color: #e6edf3; }
+    #chat-log .line.system { color: #ffd479; }
     #chat-input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 5px 7px; font: inherit; color: #fff; background: rgba(0,0,0,.65); border: 1px solid rgba(255,255,255,.35); outline: none; pointer-events: auto; }
     #chat-input[hidden] { display: none; }
   </style>
@@ -122,7 +123,7 @@
         <tr><td>F5</td><td>first person / behind / in front</td></tr>
         <tr><td>F3</td><td>debug info</td></tr>
       </table>
-      <p class="small">Your builds are saved in this browser. Add <code>?fresh</code> to the URL to start over.</p>
+      <p class="small" id="net-status"></p>
     </div>
   </div>
   <div id="loading" class="screen" hidden><div class="panel"><h1>Generating terrain…</h1></div></div>

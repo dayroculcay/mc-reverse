@@ -134,6 +134,37 @@ export class PlayerModel {
     this.leftLeg.position.y = this.rightLeg.position.y = DIM.legH - 0.06 * crouch;
   }
 
+  /** Floating name tag above the head (other players only). */
+  setName(name) {
+    if (this.nameTag?.userData.name === name) return;
+    if (this.nameTag) {
+      this.root.remove(this.nameTag);
+      this.nameTag.material.map.dispose();
+      this.nameTag.material.dispose();
+    }
+    const c = document.createElement('canvas');
+    const g = c.getContext('2d');
+    g.font = 'bold 28px ui-monospace, Menlo, monospace';
+    const w = Math.ceil(g.measureText(name).width) + 20;
+    c.width = w;
+    c.height = 40;
+    g.font = 'bold 28px ui-monospace, Menlo, monospace';
+    g.fillStyle = 'rgba(0,0,0,0.45)';
+    g.fillRect(0, 0, w, 40);
+    g.fillStyle = '#fff';
+    g.textBaseline = 'middle';
+    g.fillText(name, 10, 21);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    sprite.scale.set((w / 40) * 0.28, 0.28, 1);
+    sprite.position.y = 2.2;
+    sprite.renderOrder = 10;
+    sprite.userData.name = name;
+    this.nameTag = sprite;
+    this.root.add(sprite);
+  }
+
   dispose() {
     this.root.traverse((o) => o.isMesh && o.geometry.dispose());
     for (const m of this.materials.values()) m.dispose();

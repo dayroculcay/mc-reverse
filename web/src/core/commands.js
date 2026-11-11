@@ -68,7 +68,7 @@ const COMMANDS = {
       if (args.length === 1) {
         const other = sim.players.get(args[0]);
         if (!other) return fail(`No player named ${args[0]}`);
-        teleport(p, other.x, other.y, other.z);
+        sim.teleportPlayer(p, other.x, other.y, other.z);
         return ok(`Teleported ${p.id} to ${other.id}`);
       }
       if (args.length !== 3) return fail('Usage: /tp <x> <y> <z>  (use ~ for relative, e.g. ~ ~10 ~)');
@@ -77,7 +77,7 @@ const COMMANDS = {
       const z = parseCoordinate(args[2], p.z, true);
       if ([x, y, z].some((v) => v === null || !Number.isFinite(v))) return fail('Invalid coordinates');
       if (y < TP_Y_RANGE[0] || y > TP_Y_RANGE[1]) return fail(`y must be between ${TP_Y_RANGE[0]} and ${TP_Y_RANGE[1]}`);
-      teleport(p, x, y, z);
+      sim.teleportPlayer(p, x, y, z);
       return ok(`Teleported ${p.id} to ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`);
     },
   },
@@ -194,14 +194,6 @@ COMMANDS.kill = {
     return ok(`Killed ${p.id}`);
   },
 };
-
-function teleport(p, x, y, z) {
-  p.x = p.prevX = x;
-  p.y = p.prevY = y;
-  p.z = p.prevZ = z;
-  p.vx = p.vy = p.vz = 0;
-  p.fallDistance = 0;
-}
 
 /** Run a command line typed by player p. Returns {ok, message}. */
 export function runCommand(sim, p, line) {
