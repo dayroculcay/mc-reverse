@@ -104,6 +104,18 @@ test('two clients share one world through the host', async (t) => {
     await sleep(120);
   });
 
+  await t.test('a plant broken by one player disappears for the other', async () => {
+    const { DANDELION } = await import('../src/core/blocks.js');
+    const before = b.states.length;
+    const [x, y, z] = [Math.floor(a.pos.x), Math.floor(a.pos.y), Math.floor(a.pos.z)];
+    host.sim.world.setBlock(x, y, z, DANDELION); // at alice's feet; she looks straight down at it
+    await sleep(100);
+    const input = { attack: true, pitch: -Math.PI / 2 + 0.01, yaw: 0, slot: 4 };
+    a.tick({ input }); await sleep(60); a.tick({ input: {} }); await sleep(150);
+    const events = b.states.slice(before).flatMap((s) => s.events);
+    assert.ok(events.some((e) => e.type === 'blockChanged' && e.id === 0 && e.old === DANDELION), 'bob saw the dandelion vanish');
+  });
+
   await t.test('pigs are part of the shared state', async () => {
     assert.ok(Array.isArray(b.last().mobs));
     const ids = (c) => c.last().mobs.map((m) => m.id).sort().join(',');

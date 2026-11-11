@@ -54,7 +54,7 @@ export class HandRenderer {
       arm.rotation.set(0.18, 0.42, 0.12); // points in toward the centre of the screen
       arm.position.set(0.5, -0.42, -0.55);
       mesh = arm;
-    } else if (def.kind === 'block') {
+    } else if (def.kind === 'block' && blockDef(def.block).shape !== 'cross') {
       const g = new THREE.BoxGeometry(0.32, 0.32, 0.32);
       const [top, side, bottom] = BLOCK_FACES[blockDef(def.block).name].map((t) => this.atlas.uv(t));
       const uv = g.attributes.uv;

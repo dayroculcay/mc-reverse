@@ -24,6 +24,10 @@ const TABLES = {
     if (rng() < 0.005) out.push({ item: 'apple', count: 1 }); // oak leaves only in MC
     return out;
   },
+  [B.DANDELION]: one('dandelion'),
+  [B.POPPY]: one('poppy'),
+  [B.CORNFLOWER]: one('cornflower'),
+  // Tall grass drops nothing here (MC: wheat seeds 12.5 %; the demo has no seeds).
   // Glass and ice drop nothing without silk touch; bedrock and water never drop.
 };
 

@@ -601,6 +601,21 @@ yaw, walk animation); clients interpolate and draw them, so every player sees th
 **Not included:** no combat, sounds, breeding, following players with carrots, or saving pigs (new
 ones spawn when the host restarts).
 
+### 4.10 Tall grass and flowers
+
+| Behaviour | MC source | Demo |
+|---|---|---|
+| Block properties | `world/level/block/Blocks`: `SHORT_GRASS` is `noCollision`, `instabreak`, `replaceable`, `SoundType.GRASS`, `offsetType(XYZ)`; `DANDELION` / `POPPY` / `CORNFLOWER` are `noCollision`, `instabreak`, `SoundType.GRASS`, `offsetType(XZ)` (not replaceable) | Same flags: walk through them, break on the first tick (hardness 0), grass sounds. Placing a block into tall grass replaces it. Drawn as two crossed planes, each nudged by a fixed per-position offset. |
+| Where they grow | Bush-type blocks survive only on dirt-like blocks; when the block below goes, `updateShape` breaks them | Plants need grass or dirt below. Breaking that block pops the plant off (with its drop); flowers can only be placed on grass or dirt. |
+| Drops | Loot tables: flowers drop themselves; `short_grass` drops wheat seeds 12.5 % of the time (shears give the grass) | Flowers drop themselves; tall grass drops nothing (the demo has no seeds) |
+| Grass density | `data/worldgen/placement/VegetationPlacements.PATCH_GRASS_PLAIN`: `NoiseThresholdCountPlacement.of(-0.8, 5, 10)` (5 or 10 patches per chunk depending on noise), each patch 32 tries spread ±7 (`OffsetPlacement.ofTriangle(7, 3)`), only into air | Simplified per column: each grass block with air above gets tall grass with probability 0.28 where a patch noise is high, 0.10 elsewhere |
+| Flowers | `FLOWER_DEFAULT`: `RarityFilter.onAverageOnceEvery(32)`, i.e. a flower patch in about one chunk in 32 | Rare single-colour clumps where a separate noise is high; the flower type comes from a third noise, so clumps are one colour |
+
+Generation runs per column from seeded noise, so every client and the host produce identical
+plants (tested: same block data in any chunk load order, same plant count on two clients).
+Textures (grass blades, dandelion, poppy, cornflower) are original pixel art. New block ids were
+appended to the registry, so existing saves keep their meaning.
+
 ---
 
 ## 5. Stage 7: local-network multiplayer (web demo)

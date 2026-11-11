@@ -52,9 +52,9 @@ export function spawnPigsInChunk(world, chunk, rng, mobs) {
   for (let n = 0; n < count * 4 && out.length < count; n++) {
     const lx = 1 + Math.floor(rng() * (CHUNK_SIZE - 2)), lz = 1 + Math.floor(rng() * (CHUNK_SIZE - 2));
     let y = WORLD_HEIGHT - 2;
-    while (y > 1 && chunk.get(lx, y, lz) === AIR) y--;
+    while (y > 1 && !blockDef(chunk.get(lx, y, lz)).solid && chunk.get(lx, y, lz) !== WATER) y--;
     // Animals spawn on grass with room above (MC Animal.checkAnimalSpawnRules → grass tag).
-    if (chunk.get(lx, y, lz) !== GRASS || chunk.get(lx, y + 1, lz) !== AIR || chunk.get(lx, y + 2, lz) !== AIR) continue;
+    if (chunk.get(lx, y, lz) !== GRASS || blockDef(chunk.get(lx, y + 1, lz)).solid || blockDef(chunk.get(lx, y + 2, lz)).solid) continue;
     const pig = createPig(chunk.cx * CHUNK_SIZE + lx + 0.5, y + 1, chunk.cz * CHUNK_SIZE + lz + 0.5, rng);
     mobs.set(pig.id, pig);
     out.push(pig);
