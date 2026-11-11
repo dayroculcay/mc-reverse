@@ -65,6 +65,28 @@ const PALETTE = {
   ice: [150, 190, 240],
 };
 
+/** A stem with leaves and a coloured bloom; `style` changes the bloom shape. */
+function flower(rng, petal, centre, style) {
+  const p = new Pixels().fill(() => [0, 0, 0, 0]);
+  const stem = [70, 130, 50];
+  for (let y = 7; y < 16; y++) p.set(8, y, shade(stem, 0.9 + rng() * 0.2));
+  p.set(7, 11, stem); p.set(6, 10, stem); p.set(9, 13, stem); p.set(10, 12, stem);
+  const cx = 8, cy = 5;
+  for (let y = 1; y < 10; y++) {
+    for (let x = 3; x < 14; x++) {
+      const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+      let on = false;
+      if (style === 'round') on = d < 3.2;
+      else if (style === 'cup') on = d < 3.4 && dy > -2.5;
+      else on = (Math.abs(dx) < 1 && Math.abs(dy) < 4) || (Math.abs(dy) < 1 && Math.abs(dx) < 4) || d < 2;
+      if (on) p.set(x, y, shade(petal, 0.85 + rng() * 0.25));
+    }
+  }
+  p.set(cx, cy, centre);
+  if (style !== 'star') p.set(cx - 1, cy, centre);
+  return p;
+}
+
 const TILES = {
   stone: (rng) => {
     const p = speckle(rng, PALETTE.stone, 0.18);
@@ -144,6 +166,21 @@ const TILES = {
     const glint = (x - y === 3 || x - y === 4) && x > 3 && x < 11;
     return glint ? [240, 250, 255, 200] : [0, 0, 0, 0 * rng()];
   }),
+  tall_grass: (rng) => {
+    const p = new Pixels().fill(() => [0, 0, 0, 0]);
+    for (let b = 0; b < 7; b++) {
+      let x = 1 + rng() * 13;
+      const h = 6 + Math.floor(rng() * 9), lean = (rng() - 0.5) * 0.5;
+      for (let y = 15; y > 15 - h; y--) {
+        p.set(Math.round(x), y, shade(PALETTE.grass, 0.75 + (15 - y) / h * 0.45));
+        x += lean;
+      }
+    }
+    return p;
+  },
+  dandelion: (rng) => flower(rng, [250, 214, 40], [255, 245, 150], 'round'),
+  poppy: (rng) => flower(rng, [214, 40, 40], [120, 10, 20], 'cup'),
+  cornflower: (rng) => flower(rng, [80, 120, 236], [180, 200, 255], 'star'),
   ice: (rng) => new Pixels().fill((x, y) => {
     const streak = (x + y) % 7 === 0 ? 1.15 : 1;
     return [...shade(PALETTE.ice, streak * (0.95 + rng() * 0.1)).slice(0, 3), 200];
@@ -168,6 +205,10 @@ export const BLOCK_FACES = {
   snow: ['snow', 'snow', 'snow'],
   glass: ['glass', 'glass', 'glass'],
   ice: ['ice', 'ice', 'ice'],
+  tall_grass: ['tall_grass', 'tall_grass', 'tall_grass'],
+  dandelion: ['dandelion', 'dandelion', 'dandelion'],
+  poppy: ['poppy', 'poppy', 'poppy'],
+  cornflower: ['cornflower', 'cornflower', 'cornflower'],
 };
 
 /**

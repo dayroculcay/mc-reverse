@@ -59,6 +59,21 @@ class Buffers {
   }
 }
 
+/**
+ * Two diagonal planes for plants, nudged by a per-position offset like MC's
+ * BlockBehaviour.OffsetType (so a field of grass doesn't look gridded).
+ */
+function crossQuads(buf, x, y, z, uv, light, wx, wz) {
+  let h = Math.imul(wx, 0x2f0b3a49) ^ Math.imul(wz, 0x19e3779b);
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  const ox = ((h & 15) / 15 - 0.5) * 0.4, oz = (((h >>> 4) & 15) / 15 - 0.5) * 0.4;
+  const a = 0.15, b = 0.85;
+  const L = [light, light, light, light];
+  const v = (px, py, pz) => [x + px + ox, y + py, z + pz + oz];
+  buf.quad([v(a, 0, a), v(b, 0, b), v(b, 1, b), v(a, 1, a)], uv, L, false);
+  buf.quad([v(a, 0, b), v(b, 0, a), v(b, 1, a), v(a, 1, b)], uv, L, false);
+}
+
 /** Copy the chunk plus a 1-block border of its neighbours into a padded array. */
 function gatherBlocks(world, chunk) {
   const pad = new Uint8Array(P * P * H);
@@ -119,6 +134,10 @@ export function meshChunk(world, chunk, atlas) {
         const bucket = pass[id];
         if (!bucket) continue;
         const name = BLOCKS[id].name;
+        if (BLOCKS[id].shape === 'cross') {
+          crossQuads(out[2], x, y, z, uvFor(name, 1), lit(x, y, z) ? 0.95 : 0.95 * SHADOW, chunk.cx * CHUNK_SIZE + x, chunk.cz * CHUNK_SIZE + z);
+          continue;
+        }
         const isWater = id === WATER;
         const waterTop = isWater && at(x, y + 1, z) !== WATER;
         for (const f of FACES) {

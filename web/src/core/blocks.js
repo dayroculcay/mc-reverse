@@ -46,6 +46,13 @@ export const IRON_ORE = def('iron_ore', { hardness: 3.0, requiresTool: true, too
 export const SNOW = def('snow', { hardness: 0.2, requiresTool: true, tool: 'shovel', sound: 'snow' });
 export const GLASS = def('glass', { hardness: 0.3, opaque: false, sound: 'glass' });
 export const ICE = def('ice', { hardness: 0.5, opaque: false, tool: 'pickaxe', friction: 0.98, sound: 'glass' });
+// Plants (MC Blocks.SHORT_GRASS / DANDELION / POPPY / CORNFLOWER): no collision,
+// instant break, grass sounds, drawn as two crossed planes. Only grass is replaceable.
+const plant = (props) => ({ solid: false, opaque: false, hardness: 0, sound: 'grass', shape: 'cross', plant: true, ...props });
+export const TALL_GRASS = def('tall_grass', plant({ replaceable: true }));
+export const DANDELION = def('dandelion', plant({}));
+export const POPPY = def('poppy', plant({}));
+export const CORNFLOWER = def('cornflower', plant({}));
 
 export const BLOCKS = Object.freeze(defs);
 export const blockDef = (id) => defs[id] ?? defs[AIR];

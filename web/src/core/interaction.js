@@ -7,7 +7,7 @@
 import {
   REACH, BREAK_COOLDOWN_TICKS, PLACE_REPEAT_TICKS, BLOCK_HIT_EVENT_INTERVAL, WORLD_HEIGHT,
 } from './constants.js';
-import { blockDef, AIR } from './blocks.js';
+import { blockDef, AIR, GRASS, DIRT } from './blocks.js';
 import { itemDef } from './items.js';
 import { removeFromSlot } from './inventory.js';
 import { blockDrops } from './loot.js';
@@ -62,6 +62,22 @@ function breakBlock(world, p, hit, events) {
   // Block.playerDestroy). Creative breaks never drop anything.
   const drops = p.mode === 'survival' && hasCorrectToolForDrops(p, hit.block) ? blockDrops(hit.block, world.rng) : [];
   events.push({ type: 'blockBroken', playerId: p.id, x: hit.x, y: hit.y, z: hit.z, block: hit.block, drops });
+  popUnsupportedPlant(world, hit.x, hit.y + 1, hit.z, p, events);
+}
+
+/** A plant whose ground is gone breaks too (MC BushBlock.canSurvive → updateShape). */
+export function popUnsupportedPlant(world, x, y, z, p, events) {
+  const id = world.getBlock(x, y, z);
+  if (!blockDef(id).plant || canPlantSurvive(world, x, y, z)) return;
+  if (!world.setBlock(x, y, z, AIR, { playerId: p?.id, action: 'break' })) return;
+  const drops = p?.mode === 'creative' ? [] : blockDrops(id, world.rng);
+  events.push({ type: 'blockBroken', playerId: p?.id ?? null, x, y, z, block: id, drops });
+}
+
+/** Plants grow on grass or dirt (MC BushBlock.mayPlaceOn: dirt-like blocks). */
+export function canPlantSurvive(world, x, y, z) {
+  const below = world.getBlock(x, y - 1, z);
+  return below === GRASS || below === DIRT;
 }
 
 /** MC startDestroyBlock: begin mining a new target (or break it instantly). */
@@ -119,6 +135,7 @@ export function tryPlace(world, p, hit, players, events) {
   if (ty < 0 || ty >= WORLD_HEIGHT || !world.isLoadedAt(tx, tz)) return false;
   if (!blockDef(world.getBlock(tx, ty, tz)).replaceable) return false;
   const placed = blockDef(item.block);
+  if (placed.plant && !canPlantSurvive(world, tx, ty, tz)) return false;
   if (placed.solid) {
     for (const other of players) {
       const b = playerAABB(other);

@@ -69,6 +69,10 @@ export class TerrainGenerator {
     this.treeSeed = deriveSeed(this.seed, 'features/trees');
     this.oreSeed = deriveSeed(this.seed, 'features/ores');
     this.bedrockSeed = deriveSeed(this.seed, 'bedrock');
+    this.plantSeed = deriveSeed(this.seed, 'features/plants');
+    this.grassPatches = n('grass_patches', { octaves: 2, scale: 40 });
+    this.flowerPatches = n('flower_patches', { octaves: 2, scale: 28 });
+    this.flowerKind = n('flower_kind', { octaves: 1, scale: 60 });
     this.cornerCache = new Map();
   }
 
@@ -266,6 +270,34 @@ export class TerrainGenerator {
     for (const t of trees) this.drawTree(chunk, t);
   }
 
+  /**
+   * Tall grass and flowers on grass blocks with air above (NOTES.md §4.10).
+   * A per-column version of MC's patch features: grass is common, denser where
+   * the patch noise is high (PATCH_GRASS_PLAIN uses 5 or 10 patches per chunk);
+   * flowers come in rare single-colour clumps (FLOWER_DEFAULT ~1 in 32 chunks).
+   */
+  placePlants(chunk) {
+    const ox = chunk.cx * CHUNK_SIZE, oz = chunk.cz * CHUNK_SIZE;
+    for (let lz = 0; lz < CHUNK_SIZE; lz++) {
+      for (let lx = 0; lx < CHUNK_SIZE; lx++) {
+        let y = WORLD_HEIGHT - 2;
+        while (y > 0 && chunk.get(lx, y, lz) === B.AIR) y--;
+        if (chunk.get(lx, y, lz) !== B.GRASS || chunk.get(lx, y + 1, lz) !== B.AIR) continue;
+        const wx = ox + lx, wz = oz + lz;
+        const r = hash3(this.plantSeed, wx, y, wz);
+        const flowers = this.flowerPatches.sample2(wx, wz);
+        let id = B.AIR;
+        if (flowers > 0.42 && r < 0.3) {
+          const k = this.flowerKind.sample2(wx, wz);
+          id = k < -0.15 ? B.POPPY : k < 0.2 ? B.DANDELION : B.CORNFLOWER;
+        } else if (r < (this.grassPatches.sample2(wx, wz) > 0 ? 0.28 : 0.1)) {
+          id = B.TALL_GRASS;
+        }
+        if (id !== B.AIR) chunk.blocks[Chunk.index(lx, y + 1, lz)] = id;
+      }
+    }
+  }
+
   // ---- entry point -------------------------------------------------------
 
   generateChunk(chunk) {
@@ -280,6 +312,7 @@ export class TerrainGenerator {
     }
     this.placeOres(chunk);
     this.placeTrees(chunk);
+    this.placePlants(chunk);
     chunk.version++;
   }
 }

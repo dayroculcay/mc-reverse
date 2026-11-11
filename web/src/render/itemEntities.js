@@ -65,7 +65,7 @@ export class ItemEntityRenderer {
 
   build(e) {
     const def = itemDef(e.item);
-    const isBlock = def?.kind === 'block';
+    const isBlock = def?.kind === 'block' && blockDef(def.block).shape !== 'cross';
     const group = new THREE.Group();
     const copies = renderedAmount(e.count);
     for (let i = 0; i < copies; i++) {

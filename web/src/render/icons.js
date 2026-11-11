@@ -39,7 +39,13 @@ export class Icons {
     let c = this.cache.get(name);
     if (c) return c;
     const def = itemDef(name);
-    if (def?.kind === 'block') c = cubeIcon(this.atlas, blockDef(def.block).name);
+    if (def?.kind === 'block' && blockDef(def.block).shape === 'cross') {
+      c = document.createElement('canvas');
+      c.width = c.height = 32;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.drawImage(this.atlas.tileCanvas(BLOCK_FACES[blockDef(def.block).name][1]), 0, 0, 32, 32);
+    } else if (def?.kind === 'block') c = cubeIcon(this.atlas, blockDef(def.block).name);
     else if (def?.kind === 'tool') c = drawToolIcon(def.toolType);
     else c = drawMaterialIcon(name);
     this.cache.set(name, c);
