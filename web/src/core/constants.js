@@ -56,6 +56,7 @@ export const PLACE_REPEAT_TICKS = 4; // MC Minecraft.rightClickDelay
 export const BLOCK_HIT_EVENT_INTERVAL = 4; // demo choice: how often to emit hit sounds while mining
 
 export const SPRINT_WINDOW = 7; // MC Options.sprintWindow default (ticks)
+export const SWING_DURATION = 6; // MC SwingAnimation.DEFAULT (ticks)
 export const FLY_TOGGLE_WINDOW = 7; // MC LocalPlayer jumpTriggerTime (double-tap jump)
 
 export const VOID_Y = -32; // below this the player is respawned

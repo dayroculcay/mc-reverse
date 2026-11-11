@@ -212,6 +212,11 @@ export class InputController {
       this.stop();
       return;
     }
+    if (e.code === 'F5') {
+      e.preventDefault(); // F5 would reload the page
+      if (!e.repeat) this.handlers.onTogglePerspective?.();
+      return;
+    }
     if (e.code === 'F3') {
       e.preventDefault();
       this.handlers.onToggleDebug?.();

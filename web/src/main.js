@@ -44,6 +44,10 @@ if (save) {
 }
 
 input.handlers.onOpenChat = (prefix) => chat.open(prefix);
+input.handlers.onTogglePerspective = () => {
+  hud.toast(renderer.cycleCamera());
+  document.getElementById('crosshair').hidden = renderer.cameraMode !== 0; // MC: crosshair only in first person
+};
 input.handlers.onToggleDebug = () => (hud.showDebug = !hud.showDebug);
 input.handlers.onToggleMode = () => {
   sim.setMode(PLAYER_ID, player.mode === 'creative' ? 'survival' : 'creative');

@@ -11,12 +11,18 @@ import { meshChunk } from './mesher.js';
 import { Particles } from './particles.js';
 import { Icons } from './icons.js';
 import { ItemEntityRenderer } from './itemEntities.js';
+import { PlayerModel, ROVER_PALETTES } from './playerModel.js';
+import { HandRenderer } from './hand.js';
+import { blockDef } from '../core/blocks.js';
+import { swingProgress } from '../core/player.js';
 
 const SKY = new THREE.Color(0x9cc8f0);
 const NIGHT_SKY = new THREE.Color(0x070b1c); // demo choice: MC's sky goes to black; a deep blue reads better
 const WATER_FOG = new THREE.Color(0x2a4f9a);
 const BASE_FOV = 70;
 const MESH_BUDGET_MS = 8; // time per frame spent rebuilding chunk meshes
+const THIRD_PERSON_DISTANCE = 4; // MC Camera DEFAULT_CAMERA_DISTANCE
+export const CAMERA_MODES = ['first person', 'third person (back)', 'third person (front)']; // MC CameraType
 
 function canvasTexture(canvas) {
   const t = new THREE.CanvasTexture(canvas);
@@ -64,6 +70,15 @@ export class WorldRenderer {
     this.buildHighlight();
     this.particles = new Particles(this.scene, this.atlas, this.world);
     this.itemEntities = new ItemEntityRenderer(this.scene, this.atlas, map, this.icons);
+    this.hand = new HandRenderer(this.atlas, map, this.icons);
+    this.playerModels = new Map(); // player id → PlayerModel
+    this.cameraMode = 0; // index into CAMERA_MODES (F5 cycles)
+    // Lights only affect the Lambert-shaded player models; blocks bake their shading.
+    this.ambient = new THREE.AmbientLight(0xffffff, 0.75);
+    this.sun = new THREE.DirectionalLight(0xffffff, 1.1);
+    this.sun.position.set(0.4, 1, 0.3);
+    this.scene.add(this.ambient, this.sun);
+    this.renderer.autoClear = false; // world, then the hand on top
     this.bobbing = true; // view bobbing while walking (B toggles)
     this.bob = 0;
     this.resize();
@@ -179,6 +194,62 @@ export class WorldRenderer {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.hand?.setAspect(w / h);
+  }
+
+  cycleCamera() {
+    this.cameraMode = (this.cameraMode + 1) % CAMERA_MODES.length;
+    return CAMERA_MODES[this.cameraMode];
+  }
+
+  /**
+   * Third-person distance with wall clipping (MC Camera.getMaxZoom): cast 8
+   * rays from points 0.1 around the eye and stop at the nearest hit.
+   */
+  maxZoom(ex, ey, ez, dir, dist) {
+    const solid = (id) => blockDef(id).solid || blockDef(id).opaque;
+    for (let i = 0; i < 8; i++) {
+      const ox = ((i & 1) * 2 - 1) * 0.1, oy = (((i >> 1) & 1) * 2 - 1) * 0.1, oz = (((i >> 2) & 1) * 2 - 1) * 0.1;
+      const hit = raycast(this.world, ex + ox, ey + oy, ez + oz, dir.x, dir.y, dir.z, dist, solid);
+      if (hit && hit.distance < dist) dist = hit.distance;
+    }
+    return Math.max(0, dist - 0.05);
+  }
+
+  /** Create, pose and remove models for every player (yourself only in third person). */
+  updatePlayerModels(alpha, view) {
+    let index = 0;
+    for (const [id, p] of this.sim.players) {
+      let model = this.playerModels.get(id);
+      if (!model) {
+        model = new PlayerModel(ROVER_PALETTES[index % ROVER_PALETTES.length]);
+        this.playerModels.set(id, model);
+        this.scene.add(model.root);
+      }
+      index++;
+      const local = id === this.playerId;
+      model.root.visible = !local || this.cameraMode !== 0;
+      if (!model.root.visible) continue;
+      model.update({
+        x: p.prevX + (p.x - p.prevX) * alpha,
+        y: p.prevY + (p.y - p.prevY) * alpha,
+        z: p.prevZ + (p.z - p.prevZ) * alpha,
+        yaw: local ? view.yaw : p.yaw,
+        pitch: local ? view.pitch : p.pitch,
+        walkPos: p.prevWalkAnimPos + (p.walkAnimPos - p.prevWalkAnimPos) * alpha,
+        walkSpeed: p.prevWalkAnimSpeed + (p.walkAnimSpeed - p.prevWalkAnimSpeed) * alpha,
+        swing: swingProgress(p, alpha),
+        crouching: p.crouching,
+        flying: p.flying,
+      });
+    }
+    for (const [id, model] of this.playerModels) {
+      if (!this.sim.players.has(id)) {
+        this.scene.remove(model.root);
+        model.dispose();
+        this.playerModels.delete(id);
+      }
+    }
   }
 
   /**
@@ -201,11 +272,23 @@ export class WorldRenderer {
     const step = Math.hypot(p.x - p.prevX, p.z - p.prevZ);
     const target = this.bobbing && p.onGround ? Math.min(0.1, step) : 0;
     this.bob += (target - this.bob) * (1 - Math.exp(-dt * 10));
-    if (this.bob > 1e-4) {
+    this.bobOffset = { x: 0, y: 0 };
+    if (this.bob > 1e-4 && this.cameraMode === 0) {
       const phase = (p.prevWalkDist + (p.walkDist - p.prevWalkDist) * alpha) * Math.PI;
-      this.camera.translateX(Math.sin(phase) * this.bob * 0.5);
-      this.camera.translateY(-Math.abs(Math.cos(phase) * this.bob));
+      this.bobOffset = { x: Math.sin(phase) * this.bob * 0.5, y: -Math.abs(Math.cos(phase) * this.bob) };
+      this.camera.translateX(this.bobOffset.x);
+      this.camera.translateY(this.bobOffset.y);
       this.camera.rotation.z = Math.sin(phase) * this.bob * 0.06;
+    }
+
+    // F5 third-person views: pull the camera back (or around to the front).
+    if (this.cameraMode !== 0) {
+      const f = lookVector(view.yaw, view.pitch);
+      const front = this.cameraMode === 2;
+      const dir = front ? f : { x: -f.x, y: -f.y, z: -f.z };
+      const dist = this.maxZoom(x, y + this.eye, z, dir, THIRD_PERSON_DISTANCE);
+      this.camera.position.set(x + dir.x * dist, y + this.eye + dir.y * dist, z + dir.z * dist);
+      if (front) this.camera.rotation.set(-view.pitch, view.yaw + Math.PI, 0);
     }
 
     // FOV widening (MC AbstractClientPlayer.getFieldOfViewModifier): x1.1 while
@@ -224,6 +307,8 @@ export class WorldRenderer {
       for (const m of Object.values(this.materials)) m.color.setScalar(light);
       this.particles.points.material.color.setScalar(light);
       this.itemEntities.setLight(light);
+      this.ambient.intensity = 0.75 * light;
+      this.sun.intensity = 1.1 * light;
     }
     const skyNow = this.skyNow ?? (this.skyNow = new THREE.Color());
     skyNow.copy(NIGHT_SKY).lerp(SKY, skyColorFactor(this.sim.dayTime));
@@ -258,7 +343,14 @@ export class WorldRenderer {
 
     this.particles.update(dt);
     this.itemEntities.update(this.sim.items, alpha);
+    this.updatePlayerModels(alpha, view);
+    this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
+    if (this.cameraMode === 0 && this.showHand !== false) {
+      this.hand.update(p, alpha, dt, this.bobOffset, this.light ?? 1);
+      this.renderer.clearDepth();
+      this.renderer.render(this.hand.scene, this.hand.camera);
+    }
   }
 
   stats() {
