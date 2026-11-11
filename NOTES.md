@@ -513,3 +513,27 @@ built from coloured boxes with no textures. Height is 1.8 to match the hitbox. T
 a constructor argument, and `ROVER_PALETTES` gives four schemes, assigned to players in join order
 for Stage 7. The renderer keeps one model per player in `sim.players`; your own is hidden in
 first person.
+
+### 4.5 Health, hunger, fall damage, eating, death
+
+Implemented in `web/src/core/health.js`. Difficulty is fixed at **normal**. Creative players take no
+damage and don't get hungry, and their bars are hidden.
+
+| Rule | MC source | Value |
+|---|---|---|
+| Max health | `Attributes.MAX_HEALTH` | 20 (10 hearts) |
+| Fall damage | `LivingEntity.calculateFallDamage` / `calculateFallPower` | floor((fallDistance + 1e-6 − `SAFE_FALL_DISTANCE` **3**) × `FALL_DAMAGE_MULTIPLIER` **1**): 4 blocks → 1, 10 → 7, 23 → 20 (death). The 1e-6 matters: summed movement gives 3.9999999…, and the epsilon makes it round up to 1. |
+| Counting the fall | `Entity.checkFallDamage` adds this tick's downward movement *before* checking `onGround`; `LivingEntity.checkFallDamage` refreshes the fluid state first | Fall distance includes the landing step, and landing where there's water is always safe, even when a fast fall crosses a shallow pool within one tick. Flying keeps it at 0 (§4.2). |
+| Hurt cooldown | `LivingEntity.hurtServer`: `damageCooldownTime` = **20** after a hit; while it is > **10**, damage ≤ `lastHurt` is ignored and larger damage deals only the difference | Same |
+| Hunger | `FoodData`: food 20, saturation 5. When exhaustion > **4** (`EXHAUSTION_DROP`), subtract 4 and take 1 from saturation, or from food if saturation is 0. | Same; exhaustion capped at 40 |
+| Exhaustion costs | `FoodConstants` | sprint **0.1**/m, swim **0.01**/m, jump **0.05**, sprint-jump **0.2**, block mined **0.005**, walking 0 |
+| Fast regen | `FoodData.tick`: food = 20 and saturation > 0 → every **10** ticks heal min(sat, 6) / 6 and add that much exhaustion | Same |
+| Slow regen | food ≥ **18** → every **80** ticks heal 1, add 6 exhaustion (`EXHAUSTION_HEAL`) | Same |
+| Starving | food 0 → every **80** ticks 1 damage, but on normal difficulty only while health > 1 | Same |
+| Eating | `Consumable.DEFAULT_CONSUME_SECONDS` **1.6 s** (32 ticks); movement × **0.2** while using (`UseEffects.DEFAULT`); only when hungry (`Player.canEat`) | Hold right mouse with food. Holding food never places blocks. |
+| Apple | `Foods.APPLE` nutrition 4, saturation modifier 0.3; saturation gained = nutrition × modifier × 2 (`FoodConstants`) | +4 food, +2.4 saturation (capped at the food level) |
+| Death | `Player.dropEquipment` → `Inventory.dropAll` unless `keepInventory` | The whole inventory scatters (pickup delay 40). A death screen offers Respawn: full health and food at the spawn point. The scatter velocities are demo values. |
+
+Added `/kill` for testing. Effects are original: a red edge flash and a short camera roll on a hit,
+a tilted camera while dead, synthesized hurt, eating and death sounds, and pixel-art heart and
+"ration bun" icons.

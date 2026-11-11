@@ -38,6 +38,7 @@ if (save) {
   if (Number.isFinite(save.dayTime)) sim.dayTime = save.dayTime;
   if (Number.isFinite(save.player.gravity)) player.gravity = save.player.gravity;
   if (validInventory(save.player.inventory)) player.inventory = save.player.inventory;
+  for (const k of ['health', 'food', 'saturation']) if (Number.isFinite(save.player[k]) && save.player[k] > 0) player[k] = save.player[k];
   input.yaw = save.player.yaw ?? 0;
   input.pitch = save.player.pitch ?? 0;
   input.slot = save.player.slot ?? 0;
@@ -67,6 +68,12 @@ input.handlers.onActiveChange = (active, mode) => {
   hud.setHint(mode === 'drag' ? 'Mouse capture unavailable: drag to look around, click to break, Esc to pause' : '');
   if (!active) saveNow();
 };
+document.getElementById('respawn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  sim.respawn(PLAYER_ID);
+  hud.toast('Respawned');
+  if (!input.active) input.start();
+});
 // The pause overlay covers the canvas, so it must start the game itself.
 document.getElementById('pause').addEventListener('click', () => input.start());
 // Browsers only allow audio after a user gesture.

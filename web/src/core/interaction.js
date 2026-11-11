@@ -11,6 +11,7 @@ import { blockDef, AIR } from './blocks.js';
 import { itemDef } from './items.js';
 import { removeFromSlot } from './inventory.js';
 import { blockDrops } from './loot.js';
+import { canEatHeld } from './health.js';
 import { raycast } from './raycast.js';
 import { eyeHeight, lookVector, playerAABB, swingArm } from './player.js';
 
@@ -153,7 +154,8 @@ export function updateInteraction(world, p, input, prevInput, players, events) {
 
   // Placing (Minecraft.startUseItem): instant on click, then every 4 ticks while held.
   if (p.useCooldown > 0) p.useCooldown--;
-  if (input.use && (!prevInput.use || p.useCooldown === 0)) {
+  // Holding food uses it (eating is handled in health.js) instead of placing.
+  if (input.use && (!prevInput.use || p.useCooldown === 0) && !canEatHeld(p) && !heldItem(p)?.food) {
     p.useCooldown = PLACE_REPEAT_TICKS;
     if (tryPlace(world, p, hit, players, events)) {
       p.target = targetBlock(world, p);

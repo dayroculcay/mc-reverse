@@ -2,6 +2,8 @@
 import { blockDef } from '../core/blocks.js';
 import { toChunkCoord, toLocal } from '../core/chunk.js';
 import { HOTBAR_SIZE } from '../core/inventory.js';
+import { drawStatusIcons } from '../render/textures.js';
+import { HEALTH, FOOD } from '../core/health.js';
 
 const itemLabel = (name) => name.replace(/_/g, ' ');
 
@@ -18,7 +20,16 @@ export class Hud {
       loading: document.getElementById('loading'),
       mode: document.getElementById('mode'),
       hint: document.getElementById('hint'),
+      hearts: document.getElementById('hearts'),
+      food: document.getElementById('food'),
+      bars: document.getElementById('status-bars'),
+      hurt: document.getElementById('hurt-flash'),
+      death: document.getElementById('death'),
     };
+    this.statusIcons = drawStatusIcons();
+    this.makeBar(this.el.hearts, HEALTH.max / 2);
+    this.makeBar(this.el.food, FOOD.max / 2);
+    this.statusKey = '';
     this.showDebug = false;
     this.slots = [];
     for (let i = 0; i < HOTBAR_SIZE; i++) {
@@ -33,6 +44,41 @@ export class Hud {
     this.frames = 0;
     this.fps = 0;
     this.fpsTime = performance.now();
+  }
+
+  makeBar(el, n) {
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 9;
+      el.appendChild(c);
+    }
+  }
+
+  /** Fill a bar of 10 icons from a 0..20 value (2 points per icon). */
+  fillBar(el, icons, value, rightToLeft) {
+    const cells = [...el.children];
+    cells.forEach((c, i) => {
+      const idx = rightToLeft ? cells.length - 1 - i : i;
+      const v = value - idx * 2;
+      const img = v >= 2 ? icons.full : v >= 1 ? icons.half : icons.empty;
+      const g = c.getContext('2d');
+      g.clearRect(0, 0, 9, 9);
+      g.drawImage(img, 0, 0);
+    });
+  }
+
+  renderStatus(p) {
+    const show = p.mode === 'survival';
+    this.el.bars.hidden = !show;
+    this.el.death.hidden = !p.dead;
+    // Red flash for 10 ticks after a hit.
+    this.el.hurt.style.opacity = p.hurtTime < 10 && p.lastHurt > 0 && !p.dead ? String(0.35 * (1 - p.hurtTime / 10)) : '0';
+    if (!show) return;
+    const key = `${Math.ceil(p.health)}|${p.food}`;
+    if (key === this.statusKey) return;
+    this.statusKey = key;
+    this.fillBar(this.el.hearts, this.statusIcons.heart, Math.ceil(p.health), false);
+    this.fillBar(this.el.food, this.statusIcons.food, p.food, true); // food drains from the left, like MC
   }
 
   /** Redraw hotbar slots only when their contents change. */
@@ -78,6 +124,7 @@ export class Hud {
     const p = this.player;
     this.el.loading.hidden = !loading;
     this.renderHotbar(p);
+    this.renderStatus(p);
     if (p.slot !== this.lastSlot) {
       this.slots.forEach((s, i) => s.classList.toggle('selected', i === p.slot));
       this.lastSlot = p.slot;
@@ -115,6 +162,7 @@ export class Hud {
       `Vel ${f(p.vx)} ${f(p.vy)} ${f(p.vz)}   speed ${f(Math.hypot(p.x - p.prevX, p.z - p.prevZ) * 20, 2)} m/s`,
       `onGround ${p.onGround}  sprint ${p.sprinting}  crouch ${p.crouching}  water ${p.inWater}  flying ${p.flying}`,
       `hCollision ${p.horizontalCollision}  fall ${f(p.fallDistance, 2)}  jumpDelay ${p.jumpDelay}`,
+      `Health ${f(p.health, 2)}  food ${p.food}  saturation ${f(p.saturation, 2)}  exhaustion ${f(p.exhaustion, 2)}`,
       `Mode ${p.mode}  held ${p.inventory[p.slot] ? `${p.inventory[p.slot].item} x${p.inventory[p.slot].count}` : 'nothing'}  items in world ${sim.items.size}`,
       t ? `Target ${blockDef(t.block).name} @ ${t.x} ${t.y} ${t.z}  face ${t.face.x},${t.face.y},${t.face.z}  dist ${f(t.distance, 2)}`
         : 'Target none',

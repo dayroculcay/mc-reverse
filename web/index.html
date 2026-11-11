@@ -18,7 +18,7 @@
     .slot { position: relative; }
     .slot .icon { width: 32px; height: 32px; image-rendering: pixelated; }
     .slot .count { position: absolute; right: 3px; bottom: 1px; color: #fff; font-size: 12px; font-weight: bold; text-shadow: 1px 1px 0 #000; }
-    #item-label { position: fixed; left: 50%; bottom: 66px; transform: translateX(-50%); color: #fff; text-shadow: 1px 1px 0 #000; transition: opacity .4s; }
+    #item-label { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); color: #fff; text-shadow: 1px 1px 0 #000; transition: opacity .4s; }
     #mode { position: fixed; right: 10px; top: 8px; color: #fff; text-shadow: 1px 1px 0 #000; font-size: 13px; }
     #debug { position: fixed; left: 6px; top: 6px; margin: 0; color: #fff; font-size: 12px; line-height: 1.35; background: rgba(0,0,0,.45); padding: 6px 8px; border-radius: 3px; white-space: pre; pointer-events: none; }
     #underwater { position: fixed; inset: 0; background: rgba(30, 60, 160, .28); pointer-events: none; }
@@ -35,7 +35,17 @@
     #loading { pointer-events: none; }
     #hint { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); color: #fff; font-size: 13px; background: rgba(0,0,0,.5); padding: 4px 10px; border-radius: 3px; pointer-events: none; }
     #hint[hidden] { display: none; }
-    #chat { position: fixed; left: 8px; bottom: 76px; width: min(560px, calc(100vw - 16px)); pointer-events: none; font-size: 13px; }
+    #status-bars { position: fixed; left: 50%; bottom: 62px; transform: translateX(-50%); width: 410px; display: flex; justify-content: space-between; pointer-events: none; }
+    #status-bars[hidden] { display: none; }
+    #status-bars .bar { display: flex; gap: 1px; }
+    #status-bars canvas { width: 18px; height: 18px; image-rendering: pixelated; }
+    #hurt-flash { position: fixed; inset: 0; background: radial-gradient(ellipse at center, rgba(200,0,0,0) 40%, rgba(200,0,0,.9) 100%); opacity: 0; pointer-events: none; }
+    #death { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(120, 0, 0, .55); color: #fff; text-align: center; z-index: 5; }
+    #death[hidden] { display: none; }
+    #death h1 { font-size: 34px; margin: 0 0 18px; text-shadow: 2px 2px 0 #000; }
+    #death button { font: inherit; font-size: 15px; padding: 8px 26px; cursor: pointer; background: #2c3440; color: #fff; border: 2px solid #9aa4b2; border-radius: 4px; }
+    #death button:hover { background: #3c4656; }
+    #chat { position: fixed; left: 8px; bottom: 96px; width: min(560px, calc(100vw - 16px)); pointer-events: none; font-size: 13px; }
     #chat-log .line { color: #fff; background: rgba(0,0,0,.45); padding: 2px 6px; white-space: pre-wrap; text-shadow: 1px 1px 0 #000; }
     #chat-log .line.echo { color: #c9d1d9; }
     #chat-log .line.error { color: #ff8a80; }
@@ -55,6 +65,9 @@
   <div id="item-label"></div>
   <div id="mode"></div>
   <div id="hint" hidden></div>
+  <div id="hurt-flash"></div>
+  <div id="status-bars"><div id="hearts" class="bar"></div><div id="food" class="bar"></div></div>
+  <div id="death" hidden><div><h1>You died</h1><p>Your items are where you fell.</p><button id="respawn">Respawn</button></div></div>
   <div id="chat"><div id="chat-log"></div><input id="chat-input" hidden autocomplete="off" spellcheck="false" maxlength="256"></div>
   <pre id="debug" hidden></pre>
 

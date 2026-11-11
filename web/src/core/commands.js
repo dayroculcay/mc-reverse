@@ -186,6 +186,15 @@ COMMANDS.attribute = {
   },
 };
 
+COMMANDS.kill = {
+  usage: '/kill',
+  run(sim, p) {
+    if (p.dead) return fail('Already dead');
+    sim.kill(p.id);
+    return ok(`Killed ${p.id}`);
+  },
+};
+
 function teleport(p, x, y, z) {
   p.x = p.prevX = x;
   p.y = p.prevY = y;

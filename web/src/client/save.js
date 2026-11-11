@@ -35,6 +35,7 @@ export function writeSave(sim, player, view) {
         x: player.x, y: player.y, z: player.z,
         yaw: view.yaw, pitch: view.pitch, slot: player.slot, mode: player.mode, gravity: player.gravity,
         inventory: player.inventory,
+        health: player.health, food: player.food, saturation: player.saturation,
       },
     };
     localStorage.setItem(key(sim.world.seed), JSON.stringify(data));
