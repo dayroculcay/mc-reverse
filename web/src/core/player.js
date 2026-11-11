@@ -11,6 +11,7 @@ import { PHYS, VOID_Y, SPRINT_WINDOW, FLY_TOGGLE_WINDOW, SWING_DURATION } from '
 import { blockDef, WATER } from './blocks.js';
 import { DEFAULT_HOTBAR } from './items.js';
 import { createInventory, HOTBAR_SIZE } from './inventory.js';
+import { healthState, FOOD } from './health.js';
 
 const EPS = 1e-7;
 
@@ -70,6 +71,7 @@ export function createPlayer(id, { x = 0, y = 64, z = 0, mode = 'survival' } = {
     breakDelay: 0,
     useCooldown: 0,
     lastInput: emptyInput(),
+    ...healthState(),
   };
 }
 
@@ -212,15 +214,16 @@ export function moveWithCollision(world, p, dx, dy, dz, events) {
   if (hitY) p.vy = 0;
   if (hitZ) p.vz = 0;
 
-  // Fall distance and landing.
+  // Fall distance and landing (MC Entity/LivingEntity.checkFallDamage):
+  // add this tick's drop first, so the last partial step counts; then re-check
+  // water at the new position, so landing in water is always safe even when a
+  // fast fall crosses the whole pool in one tick.
+  if (got.y < 0 && !p.inWater) p.fallDistance -= got.y;
+  if (p.inWater || touchingWater(world, p)) p.fallDistance = 0;
   if (p.onGround) {
     if (!wasOnGround && p.fallDistance > 0) {
       events.push({ type: 'land', playerId: p.id, fallDistance: p.fallDistance, block: blockBelow(world, p) });
     }
-    p.fallDistance = 0;
-  } else if (got.y < 0 && !p.inWater) {
-    p.fallDistance -= got.y;
-  } else if (p.inWater) {
     p.fallDistance = 0;
   }
 
@@ -311,6 +314,11 @@ export function stepPlayer(world, p, input, events = []) {
   // Input vector (LocalPlayer.modifyInput).
   let strafe = input.strafe * PHYS.inputFriction;
   let forward = input.forward * PHYS.inputFriction;
+  if (p.useTicks > 0) {
+    // Eating slows you down (MC UseEffects.DEFAULT speedMultiplier 0.2).
+    strafe *= FOOD.useSlowdown;
+    forward *= FOOD.useSlowdown;
+  }
   if (p.crouching) {
     strafe *= PHYS.sneakInputScale;
     forward *= PHYS.sneakInputScale;

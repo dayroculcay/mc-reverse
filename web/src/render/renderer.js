@@ -281,6 +281,13 @@ export class WorldRenderer {
       this.camera.rotation.z = Math.sin(phase) * this.bob * 0.06;
     }
 
+    // Hurt tilt: a quick sideways roll right after taking damage (original effect).
+    if (p.hurtTime < 10 && p.lastHurt > 0) {
+      const t = (p.hurtTime + alpha) / 10;
+      this.camera.rotation.z += Math.sin(t * Math.PI) * (1 - t) * 0.25;
+    }
+    if (p.dead) this.camera.rotation.z = 0.35; // lying on the ground
+
     // F5 third-person views: pull the camera back (or around to the front).
     if (this.cameraMode !== 0) {
       const f = lookVector(view.yaw, view.pitch);

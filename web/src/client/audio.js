@@ -173,6 +173,32 @@ export class SoundEngine {
     }, (end - ctx.currentTime + 0.1) * 1000);
   }
 
+  /** A pitch sweep from f0 to f1 Hz (hurt grunt, death, eating gulp). */
+  playTone(f0, f1, dur, type, level, x, y, z) {
+    if (!this.ctx || this.muted || this.voices >= MAX_VOICES) return;
+    const where = this.spatial(x, y, z);
+    if (!where) return;
+    const ctx = this.ctx, t0 = ctx.currentTime + 0.005;
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f0, t0);
+    osc.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1800;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.exponentialRampToValueAtTime(level * where.gain, t0 + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    const pan = ctx.createStereoPanner();
+    pan.pan.value = where.pan;
+    osc.connect(filter).connect(env).connect(pan).connect(this.master);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+    this.voices++;
+    setTimeout(() => { this.voices--; pan.disconnect(); }, (dur + 0.1) * 1000);
+  }
+
   /** A short rising "pop" when an item is collected (original sound). */
   playPickup(x, y, z) {
     if (!this.ctx || this.muted || this.voices >= MAX_VOICES) return;
@@ -220,6 +246,19 @@ export class SoundEngine {
           break;
         case 'blockBroken':
           this.play(blockDef(e.block).sound, 'break', e.x + 0.5, e.y + 0.5, e.z + 0.5);
+          break;
+        case 'hurt':
+          this.playTone(220, 110, 0.18, 'square', 0.25, e.x, e.y, e.z);
+          this.play('gravel', 'land', e.x, e.y, e.z, 0.8);
+          break;
+        case 'eating':
+          this.play('gravel', 'step', e.x, e.y, e.z, 1.2);
+          break;
+        case 'ate':
+          this.playTone(380, 620, 0.12, 'sine', 0.15, e.x, e.y, e.z);
+          break;
+        case 'death':
+          this.playTone(300, 70, 0.6, 'sawtooth', 0.22, e.x, e.y, e.z);
           break;
         case 'itemPickup':
           this.playPickup(e.x, e.y, e.z);

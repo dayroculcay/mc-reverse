@@ -302,4 +302,60 @@ export function drawMaterialIcon(name) {
   return c;
 }
 
+/**
+ * Original status-bar icons, 9x9 pixel art: a heart for health and a round
+ * "ration bun" for food. Each comes in full, half and empty variants.
+ */
+export function drawStatusIcons() {
+  const HEART = [
+    '.##...##.',
+    '####.####',
+    '#########',
+    '#########',
+    '.#######.',
+    '..#####..',
+    '...###...',
+    '....#....',
+    '.........',
+  ];
+  const BUN = [
+    '...###...',
+    '.#######.',
+    '##.#.#.##',
+    '#########',
+    '#########',
+    '#########',
+    '.#######.',
+    '..#####..',
+    '.........',
+  ];
+  const make = (shape, fill, hi, outline, part) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 9;
+    const g = c.getContext('2d');
+    for (let y = 0; y < 9; y++) {
+      for (let x = 0; x < 9; x++) {
+        const ch = shape[y][x];
+        if (ch === '.') continue;
+        const filled = part === 'full' || (part === 'half' && x < 4.5);
+        g.fillStyle = filled ? (y < 3 && x > 0 && x < 4 ? hi : fill) : outline;
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+    return c;
+  };
+  return {
+    heart: {
+      full: make(HEART, '#d8323c', '#ff8a8a', '#3a1418', 'full'),
+      half: make(HEART, '#d8323c', '#ff8a8a', '#3a1418', 'half'),
+      empty: make(HEART, '#d8323c', '#ff8a8a', '#3a1418', 'empty'),
+    },
+    food: {
+      full: make(BUN, '#c98a3c', '#f2c27a', '#3a2814', 'full'),
+      half: make(BUN, '#c98a3c', '#f2c27a', '#3a2814', 'half'),
+      empty: make(BUN, '#c98a3c', '#f2c27a', '#3a2814', 'empty'),
+    },
+  };
+}
+
 export { mixc };

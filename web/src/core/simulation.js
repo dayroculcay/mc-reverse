@@ -11,6 +11,7 @@ import { GRASS, SAND } from './blocks.js';
 import { TIME_MARKERS } from './daytime.js';
 import { runCommand } from './commands.js';
 import { popResource, tickItem, mergeItems, pickUpItems } from './itemEntity.js';
+import { tickHealth, respawnPlayer, die } from './health.js';
 
 export class Simulation {
   constructor({ seed = 12345, generator, loadRadius = 6, chunksPerTick = 2 } = {}) {
@@ -62,6 +63,18 @@ export class Simulation {
     const p = this.players.get(id);
     if (!p) return { ok: false, message: `No player ${id}` };
     return runCommand(this, p, line);
+  }
+
+  /** Respawn a dead player (the death screen's button). */
+  respawn(id) {
+    const p = this.players.get(id);
+    if (p?.dead) respawnPlayer(p);
+  }
+
+  /** Kill a player immediately (/kill). */
+  kill(id) {
+    const p = this.players.get(id);
+    if (p && !p.dead) die(p, this.events, this.items, this.world.rng);
   }
 
   setMode(id, mode) {
@@ -139,6 +152,11 @@ export class Simulation {
         p.prevX = p.x; p.prevY = p.y; p.prevZ = p.z;
         continue;
       }
+      if (p.dead) {
+        p.prevX = p.x; p.prevY = p.y; p.prevZ = p.z;
+        continue; // waiting for respawn()
+      }
+      const start = this.events.length;
       stepPlayer(this.world, p, input, this.events);
       const before = this.events.length;
       updateInteraction(this.world, p, input, p.lastInput, all, this.events);
@@ -146,6 +164,7 @@ export class Simulation {
         const e = this.events[i];
         if (e.type === 'blockBroken') for (const d of e.drops ?? []) this.spawnItem(popResource(e.x, e.y, e.z, d.item, d.count, this.world.rng));
       }
+      tickHealth(p, input, this.events.slice(start), this.events, this.items, this.world.rng);
       p.lastInput = input;
     }
 

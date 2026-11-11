@@ -29,7 +29,7 @@ export const ITEMS = Object.freeze({
   raw_iron: material(),
   flint: material(),
   stick: material(),
-  apple: material(),
+  apple: { ...material(), food: { nutrition: 4, saturationModifier: 0.3 } }, // MC Foods.APPLE
   sapling: material(),
   snowball: material(16),
 });
