@@ -8,6 +8,7 @@
     html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: ui-monospace, Menlo, monospace; }
     canvas#game { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
     #crosshair { position: fixed; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; pointer-events: none; mix-blend-mode: difference; }
+    #crosshair[hidden] { display: none; }
     #crosshair::before, #crosshair::after { content: ''; position: absolute; background: #fff; }
     #crosshair::before { left: 8px; top: 0; width: 2px; height: 18px; }
     #crosshair::after { top: 8px; left: 0; height: 2px; width: 18px; }
@@ -74,6 +75,7 @@
         <tr><td>M</td><td>sound on / off</td></tr>
         <tr><td>B</td><td>view bobbing on / off</td></tr>
         <tr><td>T or /</td><td>command line (try /help, /time set night, /gamemode creative)</td></tr>
+        <tr><td>F5</td><td>first person / behind / in front</td></tr>
         <tr><td>F3</td><td>debug info</td></tr>
       </table>
       <p class="small">Your builds are saved in this browser. Add <code>?fresh</code> to the URL to start over.</p>

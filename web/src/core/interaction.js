@@ -12,7 +12,7 @@ import { itemDef } from './items.js';
 import { removeFromSlot } from './inventory.js';
 import { blockDrops } from './loot.js';
 import { raycast } from './raycast.js';
-import { eyeHeight, lookVector, playerAABB } from './player.js';
+import { eyeHeight, lookVector, playerAABB, swingArm } from './player.js';
 
 /** Name of the item in the selected hotbar slot, or null. */
 export function heldItemName(p) {
@@ -138,7 +138,10 @@ export function updateInteraction(world, p, input, prevInput, players, events) {
   const hit = targetBlock(world, p);
   p.target = hit;
 
-  // Breaking (Minecraft.startAttack / continueAttack).
+  // Breaking (Minecraft.startAttack / continueAttack). A click always swings,
+  // even at air; holding the button keeps swinging while mining.
+  if (input.attack && !prevInput.attack) swingArm(p);
+  else if (input.attack && hit && p.mode !== 'creative') swingArm(p);
   if (input.attack) {
     if (!hit) resetMining(p);
     else if (!prevInput.attack) startMining(world, p, hit, events);
@@ -152,7 +155,10 @@ export function updateInteraction(world, p, input, prevInput, players, events) {
   if (p.useCooldown > 0) p.useCooldown--;
   if (input.use && (!prevInput.use || p.useCooldown === 0)) {
     p.useCooldown = PLACE_REPEAT_TICKS;
-    if (tryPlace(world, p, hit, players, events)) p.target = targetBlock(world, p);
+    if (tryPlace(world, p, hit, players, events)) {
+      p.target = targetBlock(world, p);
+      swingArm(p);
+    }
   }
 }
 

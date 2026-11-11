@@ -7,7 +7,7 @@
 // Orientation convention (matches Three.js camera rotation order 'YXZ'):
 //   yaw   (radians) 0 looks toward -Z, positive turns left (toward -X).
 //   pitch (radians) 0 is level, positive looks up.
-import { PHYS, VOID_Y, SPRINT_WINDOW, FLY_TOGGLE_WINDOW } from './constants.js';
+import { PHYS, VOID_Y, SPRINT_WINDOW, FLY_TOGGLE_WINDOW, SWING_DURATION } from './constants.js';
 import { blockDef, WATER } from './blocks.js';
 import { DEFAULT_HOTBAR } from './items.js';
 import { createInventory, HOTBAR_SIZE } from './inventory.js';
@@ -53,6 +53,13 @@ export function createPlayer(id, { x = 0, y = 64, z = 0, mode = 'survival' } = {
     fallDistance: 0,
     walkDist: 0,
     prevWalkDist: 0, // previous tick, for view-bobbing interpolation
+    // Animation state (read by renderers; MC LivingEntity swing + WalkAnimationState)
+    swinging: false,
+    swingTime: 0,
+    walkAnimPos: 0,
+    walkAnimSpeed: 0,
+    prevWalkAnimPos: 0,
+    prevWalkAnimSpeed: 0,
     nextStep: 1,
     spawn: { x, y, z },
     gravity: PHYS.gravity, // per-player, like MC's GRAVITY attribute (/gravity)
@@ -267,6 +274,7 @@ export function stepPlayer(world, p, input, events = []) {
   p.prevY = p.y;
   p.prevZ = p.z;
   p.prevWalkDist = p.walkDist;
+  tickSwing(p);
   p.yaw = input.yaw;
   p.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, input.pitch));
   if (input.slot >= 0 && input.slot < HOTBAR_SIZE) p.slot = input.slot;
@@ -342,6 +350,7 @@ export function stepPlayer(world, p, input, events = []) {
       events.push({ type: 'flyStop', playerId: p.id });
     }
     if (p.jumpTriggerTime > 0) p.jumpTriggerTime--;
+    updateWalkAnimation(p);
     if (p.y < VOID_Y) respawn(p);
     return events;
   }
@@ -361,9 +370,49 @@ export function stepPlayer(world, p, input, events = []) {
   if (p.inWater) travelInWater(world, p, strafe, forward, events);
   else travelInAir(world, p, strafe, forward, events);
   if (p.jumpTriggerTime > 0) p.jumpTriggerTime--; // MC Player.aiStep, after the toggle check
+  updateWalkAnimation(p);
 
   if (p.y < VOID_Y) respawn(p);
   return events;
+}
+
+/**
+ * Start an arm swing (MC LivingEntity.swing): restarts only once the current
+ * swing is at least half done, so holding the button keeps a steady rhythm.
+ */
+export function swingArm(p) {
+  if (!p.swinging || p.swingTime >= SWING_DURATION / 2 || p.swingTime < 0) {
+    p.swingTime = -1;
+    p.swinging = true;
+  }
+}
+
+function tickSwing(p) {
+  if (p.swinging) {
+    p.swingTime++;
+    if (p.swingTime >= SWING_DURATION) {
+      p.swingTime = 0;
+      p.swinging = false;
+    }
+  } else {
+    p.swingTime = 0;
+  }
+}
+
+/** Swing progress 0..1 for rendering (MC getAttackAnim), interpolated by alpha. */
+export function swingProgress(p, alpha = 0) {
+  if (!p.swinging) return 0;
+  return Math.max(0, Math.min(1, (p.swingTime + alpha) / SWING_DURATION));
+}
+
+/** MC calculateEntityAnimation + WalkAnimationState.update. */
+function updateWalkAnimation(p) {
+  p.prevWalkAnimPos = p.walkAnimPos;
+  p.prevWalkAnimSpeed = p.walkAnimSpeed;
+  const dist = Math.hypot(p.x - p.prevX, p.z - p.prevZ);
+  const target = Math.min(dist * 4, 1);
+  p.walkAnimSpeed += (target - p.walkAnimSpeed) * 0.4;
+  p.walkAnimPos += p.walkAnimSpeed;
 }
 
 /** MC LivingEntity.jumpFromGround. */

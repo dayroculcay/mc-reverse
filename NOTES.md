@@ -493,3 +493,23 @@ Stacks hold `Item.DEFAULT_MAX_STACK_SIZE` = **64**; tools hold 1 and snowballs 1
 
 Block items render as small cubes; other items as flat icons (original pixel art in
 `textures.js`).
+
+### 4.4 First-person hand, F5 views, player model
+
+| Behaviour | MC source | Demo |
+|---|---|---|
+| Camera modes | `client/CameraType`: `FIRST_PERSON`, `THIRD_PERSON_BACK`, `THIRD_PERSON_FRONT`; `Options.keyTogglePerspective` (F5) cycles them | Same three views on F5. The browser's F5 reload is suppressed while playing. |
+| Third-person distance | `Camera.DEFAULT_CAMERA_DISTANCE` = **4.0** | 4 blocks |
+| Wall clipping | `Camera.getMaxZoom`: 8 rays from the eye offset by ±0.1 on each axis, along the backwards view vector; keep the shortest hit distance | Same 8-ray test against solid blocks. In testing, a wall right behind the player pulled the camera in from 4.00 to 0.58. |
+| Crosshair | Drawn only in first person | Hidden in both third-person views |
+| Arm swing | `SwingAnimation.DEFAULT` duration **6 ticks**. `LivingEntity.swing` only restarts once the current swing is half done. | `swingArm()` in core: a click always swings (even at air), mining keeps swinging, placing swings |
+| Walk cycle | `LivingEntity.calculateEntityAnimation`: target = min(distance × 4, 1). `WalkAnimationState.update`: speed += (target − speed) × **0.4**, position += speed. | Same, stored on the player state, so remote players animate identically |
+| Limb angles | `HumanoidModel.setupAnim`: legs `cos(pos × 0.6662) × 1.4 × speed`, arms `cos(pos × 0.6662 + π) × 2.0 × speed × 0.5`, opposite pairs in antiphase | Same constants |
+| Hand | `ItemInHandRenderer`: drawn after the world with its own projection, so it never clips into blocks; the empty hand shows the arm, otherwise the held item. It dips when you switch items (`mainHandHeight`). | Separate scene and camera (fixed 70° FOV) rendered after a depth clear. Empty slot shows the sleeve and glove; blocks as a small cube, tools and materials as their icon. Dips on slot change and sways with view bobbing. |
+
+**Player model.** "Rover" (`render/playerModel.js`) is an original design, not the game's
+character: a suited explorer with a helmet, visor band, antenna, backpack, belt, gloves and boots,
+built from coloured boxes with no textures. Height is 1.8 to match the hitbox. The colour scheme is
+a constructor argument, and `ROVER_PALETTES` gives four schemes, assigned to players in join order
+for Stage 7. The renderer keeps one model per player in `sim.players`; your own is hidden in
+first person.
