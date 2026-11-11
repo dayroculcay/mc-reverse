@@ -616,6 +616,26 @@ plants (tested: same block data in any chunk load order, same plant count on two
 Textures (grass blades, dandelion, poppy, cornflower) are original pixel art. New block ids were
 appended to the registry, so existing saves keep their meaning.
 
+### 4.11 Cows, sheep and chickens
+
+They reuse the pig's wander and cliff code (§4.9). The models are original boxy designs: a brown
+cow with cream patches and short horns, a cream woolly sheep with a dark face, and a white chicken
+with an orange beak and feet and a red comb.
+
+| Animal | Size (`EntityTypes`) | Health / speed (`createAttributes`) | Spawn weight (`BiomeDefaultFeatures.farmAnimals`) |
+|---|---|---|---|
+| Sheep | 0.9 × 1.3 | 8 / 0.23 (`Sheep`) | 12 |
+| Pig | 0.9 × 0.9 | 10 / 0.25 (`Pig`) | 10 |
+| Chicken | 0.4 × 0.7 | 4 / 0.25 (`Chicken`) | 10 |
+| Cow | 0.9 × 1.4 | 10 / 0.2 (`AbstractCow`) | 8 |
+
+- **Spawning:** `farmAnimals` registers each with group size 4. The demo picks one type per group
+  by these weights (tested: frequencies within 1 % of 12:10:10:8), at most 4 per group, 40 loaded.
+- **Chicken slow fall:** `Chicken.aiStep` multiplies vertical speed by **0.6** each tick while
+  airborne and falling. The demo does the same (tested: a chicken takes more than twice as long
+  as a pig to fall the same height); its wings flap while falling.
+- **Not included:** sheep eating grass and shearing, cows giving milk, eggs, breeding.
+
 ---
 
 ## 5. Stage 7: local-network multiplayer (web demo)

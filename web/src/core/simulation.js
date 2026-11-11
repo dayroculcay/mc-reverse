@@ -14,7 +14,7 @@ import { popResource, tickItem, mergeItems, pickUpItems } from './itemEntity.js'
 import { tickHealth, respawnPlayer, die } from './health.js';
 import { applyInventoryAction } from './inventoryActions.js';
 import { applyClientMove } from './serverMove.js';
-import { spawnPigsInChunk, tickMob } from './mobs.js';
+import { spawnAnimalsInChunk, tickMob } from './mobs.js';
 
 export class Simulation {
   constructor({ seed = 12345, generator, loadRadius = 6, chunksPerTick = 2 } = {}) {
@@ -143,7 +143,7 @@ export class Simulation {
     for (const [, cx, cz] of missing) {
       if (loaded >= budget) break;
       const chunk = this.world.loadChunk(cx, cz);
-      if (!this.networked && this.spawnMobs !== false) spawnPigsInChunk(this.world, chunk, this.world.rng, this.mobs);
+      if (!this.networked && this.spawnMobs !== false) spawnAnimalsInChunk(this.world, chunk, this.world.rng, this.mobs);
       loaded++;
     }
     return loaded;
