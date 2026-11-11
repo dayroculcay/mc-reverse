@@ -1,0 +1,148 @@
+// The authoritative game simulation: a World plus a set of players, advanced
+// in fixed 20 Hz ticks. No DOM, no Three.js — the renderer reads state from
+// here and feeds input in. For local multiplayer later, one Simulation can run
+// on the host and receive each player's input via setInput().
+import { SEA_LEVEL } from './constants.js';
+import { World } from './world.js';
+import { createPlayer, emptyInput, stepPlayer } from './player.js';
+import { updateInteraction } from './interaction.js';
+import { toChunkCoord } from './chunk.js';
+import { GRASS, SAND } from './blocks.js';
+
+export class Simulation {
+  constructor({ seed = 12345, generator, loadRadius = 6, chunksPerTick = 2 } = {}) {
+    this.world = new World({ seed, generator });
+    this.players = new Map();
+    this.inputs = new Map();
+    this.tick = 0;
+    this.loadRadius = loadRadius;
+    this.chunksPerTick = chunksPerTick;
+    this.events = []; // events produced since the last drainEvents()
+    this.world.on((e) => this.events.push(e));
+  }
+
+  /** Find a dry, grassy column near the origin (MC: SpawnTargetPoint). */
+  findSpawn() {
+    const gen = this.world.generator;
+    for (let r = 0; r < 64; r++) {
+      for (let i = -r; i <= r; i++) {
+        for (const [x, z] of [[i * 8, -r * 8], [i * 8, r * 8], [-r * 8, i * 8], [r * 8, i * 8]]) {
+          const top = gen.columnTop(x, z);
+          if (top.y > SEA_LEVEL && (top.block === GRASS || top.block === SAND)) {
+            return { x: x + 0.5, y: top.y + 1, z: z + 0.5 };
+          }
+        }
+      }
+    }
+    return { x: 0.5, y: 100, z: 0.5 };
+  }
+
+  addPlayer(id, opts = {}) {
+    const spawn = opts.spawn ?? this.findSpawn();
+    const p = createPlayer(id, { ...spawn, mode: opts.mode });
+    this.players.set(id, p);
+    this.inputs.set(id, emptyInput());
+    // Make sure the ground under the new player exists before the first tick.
+    this.loadAround(p, 1, Infinity);
+    return p;
+  }
+
+  removePlayer(id) {
+    this.players.delete(id);
+    this.inputs.delete(id);
+  }
+
+  setMode(id, mode) {
+    const p = this.players.get(id);
+    if (p) p.mode = mode;
+  }
+
+  /** Latest input for a player; it is reused every tick until replaced. */
+  setInput(id, input) {
+    this.inputs.set(id, { ...emptyInput(), ...input });
+  }
+
+  /** Load up to `budget` missing chunks within `radius` of p, nearest first. */
+  loadAround(p, radius, budget) {
+    const pcx = toChunkCoord(p.x), pcz = toChunkCoord(p.z);
+    const missing = [];
+    for (let dx = -radius; dx <= radius; dx++) {
+      for (let dz = -radius; dz <= radius; dz++) {
+        if (dx * dx + dz * dz > radius * radius + 1) continue;
+        if (!this.world.isChunkLoaded(pcx + dx, pcz + dz)) missing.push([dx * dx + dz * dz, pcx + dx, pcz + dz]);
+      }
+    }
+    missing.sort((a, b) => a[0] - b[0]);
+    let loaded = 0;
+    for (const [, cx, cz] of missing) {
+      if (loaded >= budget) break;
+      this.world.loadChunk(cx, cz);
+      loaded++;
+    }
+    return loaded;
+  }
+
+  /** Unload chunks far from every player. Edits are kept in world.edits. */
+  unloadFar() {
+    const keep = this.loadRadius + 2;
+    for (const chunk of [...this.world.chunks.values()]) {
+      let near = false;
+      for (const p of this.players.values()) {
+        const dx = chunk.cx - toChunkCoord(p.x), dz = chunk.cz - toChunkCoord(p.z);
+        if (Math.abs(dx) <= keep && Math.abs(dz) <= keep) {
+          near = true;
+          break;
+        }
+      }
+      if (!near) this.world.unloadChunk(chunk.cx, chunk.cz);
+    }
+  }
+
+  /** Players only simulate once the chunks around them exist (MC freezes them too). */
+  areaReady(p) {
+    for (const [dx, dz] of [[0, 0], [-2, -2], [2, -2], [-2, 2], [2, 2]]) {
+      if (!this.world.isLoadedAt(Math.floor(p.x + dx), Math.floor(p.z + dz))) return false;
+    }
+    return true;
+  }
+
+  /** Advance the whole simulation by one tick. */
+  step() {
+    this.tick++;
+    let budget = this.chunksPerTick;
+    for (const p of this.players.values()) budget -= this.loadAround(p, 1, Infinity);
+    for (const p of this.players.values()) {
+      if (budget <= 0) break;
+      budget -= this.loadAround(p, this.loadRadius, budget);
+    }
+    if (this.tick % 40 === 0) this.unloadFar();
+
+    const all = [...this.players.values()];
+    for (const p of all) {
+      const input = this.inputs.get(p.id) ?? emptyInput();
+      if (!this.areaReady(p)) {
+        p.prevX = p.x; p.prevY = p.y; p.prevZ = p.z;
+        continue;
+      }
+      stepPlayer(this.world, p, input, this.events);
+      updateInteraction(this.world, p, input, p.lastInput, all, this.events);
+      p.lastInput = input;
+    }
+  }
+
+  /** Take and clear the events produced since the last call. */
+  drainEvents() {
+    const out = this.events;
+    this.events = [];
+    return out;
+  }
+
+  /** Plain-object copy of all players (for debugging or sending over a network). */
+  snapshot() {
+    return {
+      tick: this.tick,
+      players: [...this.players.values()].map((p) => structuredClone({ ...p, lastInput: undefined })),
+    };
+  }
+}
+
