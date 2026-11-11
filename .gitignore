@@ -1,0 +1,11 @@
+# Minecraft client jar and everything derived from it by decompiling
+*.jar
+/decompiled/
+/decompile.log
+
+# Downloaded tools (Vineflower; re-download from its GitHub releases)
+/tools/
+
+# OS / editor clutter
+.DS_Store
+node_modules/

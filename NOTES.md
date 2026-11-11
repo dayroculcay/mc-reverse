@@ -1,0 +1,372 @@
+# Notes on the Minecraft 26.3 client (decompiled)
+
+Source: `26.3.jar`, decompiled with Vineflower 1.12.0 into `decompiled/`.
+This build keeps readable class names, so every name below matches a real file.
+Paths are relative to `decompiled/net/minecraft/`.
+
+The game runs a fixed **20 ticks per second**. All speeds below are **blocks per tick**
+unless stated otherwise. Multiply by 20 to get blocks per second.
+
+---
+
+## 1. Terrain generation
+
+### 1.1 The chunk pipeline
+
+A chunk is a 16 × 16 column. In the Overworld it runs from Y = −64 up to Y = 320 (height 384,
+see `NoiseSettings.OVERWORLD_NOISE_SETTINGS = create(-64, 384)`). It is stored as a stack of
+16 × 16 × 16 `LevelChunkSection`s.
+
+Chunks are generated in stages, listed in order in `world/level/chunk/status/ChunkStatus.java`:
+
+| Status | What happens |
+|---|---|
+| `STRUCTURE_STARTS`, `STRUCTURE_REFERENCES` | Pick villages, strongholds and other structures that start in or overlap the chunk |
+| `BIOMES` | Sample climate noise and choose a biome every 4 blocks |
+| `TERRAIN` | `NoiseBasedChunkGenerator.buildTerrain`: fill stone, water and air, then the surface, then the carvers |
+| `FEATURES` | Ores, trees, flowers and other decorations (`world/level/levelgen/feature/`) |
+| `INITIALIZE_LIGHT`, `LIGHT` | Sky light and block light |
+| `SPAWN` | Initial mobs |
+| `FULL` | The chunk becomes a live `LevelChunk` |
+
+A chunk at one stage may need its neighbours at an earlier stage (`ChunkPyramid`,
+`ChunkDependencies`). This is why trees can hang over chunk borders.
+
+### 1.2 `TERRAIN`: density decides solid vs air
+
+`NoiseBasedChunkGenerator.buildTerrain` runs three steps.
+
+1. **`doFill`** samples the router's `finalDensity` function over the chunk's volume, a
+   `DensityVolume(16, height, 16, …)`. For each block, from the top down:
+   - **density > 0** → solid: `NoiseGeneratorSettings.defaultBlock`, which is stone.
+   - **density ≤ 0** → `Aquifer.computeSubstance` decides between air, water and lava.
+   - It also updates the `OCEAN_FLOOR_WG` and `WORLD_SURFACE_WG` heightmaps.
+2. **`buildSurface`** runs `material/MaterialSystem.buildSurface`, the rule system that used
+   to be called "surface rules". It swaps the top few blocks of stone for biome-specific
+   materials: grass over dirt, sand on beaches and deserts, terracotta bands in badlands,
+   snow and ice in cold biomes.
+3. **`generateCarvers`** cuts the older-style "canyon" and "cave" carvers into the terrain
+   (`levelgen/carver/`). The top 7 blocks of the world are protected.
+
+### 1.3 The density function graph (new in this version)
+
+Terrain shape is a tree of `DensityFunction`s. It is built in `NoiseRouterData` and
+compiled to fast samplers by the new `levelgen/densityfunction/` package
+(`DensityFunctionCompiler`, `DensitySamplerSet`, `DensityBufferPool`, `CachingDensitySampler`).
+Older versions evaluated this tree cell by cell in `NoiseChunk`. In 26.3, `NoiseChunk` is
+a thin holder of 66 lines that asks the compiled samplers to fill whole buffers at once
+(`sampleVolume`).
+
+`NoiseRouter` exposes eight outputs:
+
+- **Climate (used for biomes):** `temperature`, `vegetation`, `continents`, `erosion`,
+  `depth`, `ridges`.
+- **Shape:** `chunkSurfaceLevel` and `finalDensity`.
+
+How the Overworld `finalDensity` is built (`NoiseRouterData`, around lines 190–240):
+
+1. **Climate → terrain parameters.** `TerrainProvider.overworldOffset / overworldFactor /
+   overworldJaggedness` are cubic splines (`op/SplineFunction`) driven by continentalness,
+   erosion and "ridges" (a folded form of weirdness).
+   - **offset:** how high the ground sits.
+   - **factor:** how sharply density drops off above the surface. High factor gives flat
+     land; low factor gives tall, overhanging terrain.
+   - **jaggedness:** extra peaks for mountains.
+2. **depth** = `yClampedGradient(-64 → 320, 1.5 → -1.5)` + offset. This is a straight
+   vertical slope, positive low down and negative high up, moved by offset.
+3. **initialDensity** = (depth + jaggedness) × factor. Negative values are quartered, then
+   everything is ×4 (`noiseGradientDensity`).
+4. **slopedCheese** = initialDensity + `BlendedNoise(0.25, 0.125, 80, 160, 8)`, a 3D
+   multi-octave Perlin noise. This is what makes overhangs and rough hillsides.
+5. **Caves.** Where slopedCheese < 1.5625 (near or above the surface) the game takes
+   min(slopedCheese, 5 × `entrances`). Deeper down, `underground(...)` combines:
+   - **"cheese" caves:** big blobs, `CHEESE_NOISE_TARGET = -0.703125`
+   - **spaghetti caves:** long thin tunnels, `SPAGHETTI_2D`, `SPAGHETTI_3D_*`
+   - **pillars:** `PILLARS`
+6. **Slide.** `slideOverworld` blends density toward a negative target near the top of the
+   world, so it fades to air. It blends toward a positive target near the bottom, so it
+   becomes solid. This is why the world never has floating ceilings at Y = 320 or holes
+   at Y = −64.
+7. **Post-process.** `postProcess(…, 4, 8)` multiplies by 0.64 and runs
+   `op/InterpolatedFunction` with cells 4 blocks wide and 8 blocks tall. The noise is only
+   truly sampled at cell corners and trilinearly interpolated in between. This keeps
+   generation fast and gives terrain its smooth, slightly blocky look. `.squeeze()` then
+   compresses large values.
+8. **Last steps.** The result is combined with `min(…, NOODLE)` for noodle caves, then
+   `+ beardifier()`. `Beardifier` flattens or fills terrain around structures so villages
+   sit on level ground.
+
+### 1.4 Noise primitives (`levelgen/synth/`)
+
+- **`PerlinNoise` (extends `GradientNoise`):** classic 3D gradient noise. It uses a shuffled
+  permutation table seeded per world, smooth fade curves and `gradDot` gradients. The old
+  `ImprovedNoise` class has been folded into this.
+- **`NoiseStack`:** sums several octaves of Perlin noise at doubling frequency and halving
+  amplitude (fractal Brownian motion).
+- **`NormalNoise`:** two `NoiseStack`s, each sampled at a slightly different scale and added
+  together. Every named noise in `Noises` (temperature, erosion, caves, …) is a `NormalNoise`.
+- **`BlendedNoise`:** the main 3D terrain noise. It mixes a "min" and a "max" noise stack
+  using a third "main" stack as the selector.
+- **Seeds:** `RandomState` derives one independent seed per named noise from the world seed,
+  using `XoroshiroRandomSource` and `PositionalRandomFactory`. Changing one noise therefore
+  never shifts the others.
+
+### 1.5 Water: aquifers and sea level
+
+- **Sea level** is 63 (`NoiseGeneratorSettings`, `seaLevel`). Above the "skip sampling" height,
+  every empty block below sea level becomes water. This comes from `Aquifer.FluidPicker`, the
+  global fluid picker.
+- **Below that height**, `Aquifer.NoiseBasedAquifer` splits space into a grid of cells. Each
+  cell has its own fluid level and fluid type. Water pockets underground can therefore sit at
+  different heights than the ocean, and lava fills the deepest caves.
+- For each block, the aquifer finds the closest grid points and puts a solid barrier where two
+  fluid bodies of different levels meet.
+
+### 1.6 Features (`FEATURES` stage)
+
+Placed in fixed `GenerationStep.Decoration` order: lakes, underground structures, ores, …,
+vegetation. Ores use `OreFeature`, which places blobs of ore replacing stone along a random
+line segment. Trees use `TreeFeature`, made of a trunk placer, a foliage placer and
+decorators. Each feature gets its own random seed derived from the chunk position and the
+feature's index, so results are deterministic per seed.
+
+### 1.7 Simplification for the web demo
+
+- **Keep:** fixed seed; per-noise derived seeds; 2D "continentalness/erosion" noise mapped
+  through a spline to a height offset and squash factor; a 3D density = gradient + 3D Perlin
+  fBm, with density > 0 meaning solid.
+- **Keep:** trilinear interpolation over 4 × 8 × 4 cells, a slide near the top and bottom,
+  sea level water, a surface pass (grass/dirt/sand/stone), and simple cheese and spaghetti caves.
+- **Change:** shorter world height, roughly 0–128. Simple trees as the only feature. No
+  biomes beyond "beach / plains / hills / snowy peaks" picked from height and noise.
+
+---
+
+## 2. Breaking and placing blocks
+
+### 2.1 Aiming (raycasts)
+
+- **Where it starts:** `Minecraft.pick` (`client/Minecraft.java`) runs every frame. It casts a
+  ray from the eyes along the look direction, as far as the block interaction range:
+  `Attributes.BLOCK_INTERACTION_RANGE`, default **4.5** (`Player.DEFAULT_BLOCK_INTERACTION_RANGE`).
+- **How it walks the grid:** the ray uses `BlockGetter.clip` → `BlockGetter.traverseBlocks`.
+  This is a 3D DDA (Amanatides–Woo) walk: it steps from block to block along whichever axis
+  boundary is nearest. Each visited block's *outline shape* is tested exactly, so slabs and
+  stairs are hit correctly.
+- **Result:** a `BlockHitResult` holding the block position, the **face** (`Direction`) that
+  was hit, and the exact hit point.
+
+### 2.2 Breaking
+
+**Client side** (`client/multiplayer/MultiPlayerGameMode`):
+
+- `startDestroyBlock(pos, face)` runs on the first click.
+  - Creative: breaks instantly, then sets a 5-tick delay (`destroyDelay = 5`).
+  - Survival: if one tick of progress is already ≥ 1, the block breaks instantly. Otherwise
+    the game remembers the target and starts at `destroyProgress = 0`.
+- `continueDestroyBlock(pos, face)` runs every tick while the button is held.
+  - Adds `state.getDestroyProgress(player, level, pos)` to `destroyProgress`.
+  - At ≥ 1.0 the block is destroyed, progress resets, and there is a **5-tick cooldown**
+    before the next block.
+  - Changing target block (`sameDestroyTarget` fails) restarts progress.
+- The crack overlay stage is `(int)(destroyProgress * 10)`, giving stages 0–9.
+- `Minecraft.startAttack` and `continueAttack` call these methods. `missTime = 10` adds a
+  short delay after swinging at air.
+
+**How much progress per tick** (`BlockBehaviour.getDestroyProgress`):
+
+```
+hardness = state.getDestroySpeed()          // e.g. dirt 0.5, stone 1.5, bedrock -1
+if hardness == -1  → 0  (unbreakable)
+divisor = player.hasCorrectToolForDrops(state) ? 30 : 100
+progress = player.getDestroySpeed(state) / hardness / divisor
+```
+
+`Player.getDestroySpeed`:
+
+- starts with the held item's speed: 1 for a bare hand, higher for a matching tool
+- adds the mining-efficiency attribute if the tool is effective
+- Haste multiplies speed by 1 + 0.2 × level; Mining Fatigue multiplies by 0.3^level
+- multiplies by `BLOCK_BREAK_SPEED`
+- applies the underwater penalty
+- **÷5 if the player is not on the ground**
+
+Worked examples with a bare hand:
+
+| Block | Hardness | Divisor | Ticks | Seconds |
+|---|---|---|---|---|
+| dirt | 0.5 | 30 | 15 | 0.75 |
+| grass | 0.6 | 30 | 18 | 0.9 |
+| oak planks | 2.0 | 30 | 60 | 3.0 |
+| stone, no pickaxe | 1.5 | 100 (`requiresCorrectToolForDrops`) | 150 | 7.5 |
+
+**Server side** (`server/level/ServerPlayerGameMode`):
+
+- `handleBlockBreakAction` checks distance: `isWithinBlockInteractionRange(pos, 1.0)`, which is
+  the reach plus one block of slack. It also checks the build height limit.
+- On `START_DESTROY_BLOCK` it records the start tick. On `STOP_DESTROY_BLOCK` it recomputes
+  progress from *elapsed ticks* (`incrementDestroyProgress`). It accepts the break if progress
+  is **≥ 0.7**, a tolerance for lag.
+- `destroyBlock`:
+  1. `Block.playerWillDestroy`: particles and sound
+  2. `Level.removeBlock`
+  3. `Block.destroy`
+  4. if the tool is correct: `Block.playerDestroy`, which drops items via the loot table
+
+### 2.3 Placing
+
+1. **Trigger.** `Minecraft.startUseItem` runs on right-click and repeats every **4 ticks**
+   (`rightClickDelay = 4`) while the button is held. It calls
+   `MultiPlayerGameMode.useItemOn` → `performUseItemOn`. The block's own `useItemOn`/`useWithoutItem`
+   runs first (chests, doors). Only if that passes does the held item's `useOn` run.
+2. **`BlockItem.useOn` → `BlockItem.place(BlockPlaceContext)`.** The context decides the
+   target position: the clicked block itself if it `canBeReplaced` (tall grass, snow layers,
+   water), otherwise the neighbour on the clicked face, `hitPos.relative(face)`
+   (`BlockPlaceContext.getClickedPos`).
+3. **Checks:**
+   - `canPlace()`: the target must be replaceable.
+   - `getPlacementState`: the block picks its state from the context, e.g. which way it faces
+     or which half of a slab.
+   - `canSurvive`: torches need a wall behind them.
+   - **`CollisionGetter.isUnobstructed`:** the block's collision shape at the target must not
+     overlap any entity's bounding box, the player included. This is what stops you placing a
+     block inside yourself.
+4. **Commit.** `Level.setBlock`, then `Block.setPlacedBy`. Play the block's
+   `SoundType.getPlaceSound()` at volume (v+1)/2 and pitch × 0.8. Then `ItemStack.consume(1)`.
+
+The server repeats the same validation. Anything it rejects is rolled back by sending the true
+block state back to the client (`ClientboundBlockUpdatePacket`).
+
+### 2.4 Simplification for the web demo
+
+- **Raycast:** DDA voxel raycast (§2.1) over full cubes, reach 4.5, returning the hit block and face.
+- **Break:** per-tick progress = speed / hardness / (30 or 100), ÷5 in the air, a 5-tick
+  cooldown, and a 10-stage crack overlay. Hardness values come from `Blocks`
+  (dirt 0.5, grass 0.6, sand 0.5, stone 1.5, cobble 2.0, planks 2.0, logs 2.0, leaves 0.2,
+  bedrock unbreakable).
+- **Place:** target = hit block + face normal. Must be air or water. Must not intersect any
+  player's AABB. Repeats every 4 ticks while held.
+- **Multiplayer:** block changes go through one `world.applyAction(...)` function, playing the
+  role of `ServerPlayerGameMode`, that validates reach and overlap. A future host can run the
+  same checks.
+
+---
+
+## 3. Player movement and physics
+
+### 3.1 Body and constants
+
+| Thing | Value | Source |
+|---|---|---|
+| Hitbox (standing) | 0.6 wide × 1.8 tall | `Avatar.STANDING_DIMENSIONS` |
+| Hitbox (crouching) | 0.6 × 1.5 | `Avatar` pose table |
+| Eye height | 1.62 | `Avatar.DEFAULT_EYE_HEIGHT` |
+| Walk speed | 0.1 | `Player.createAttributes`, `MOVEMENT_SPEED` |
+| Sprint | +30 % (multiplied on total) | `LivingEntity.SPEED_MODIFIER_SPRINTING` |
+| Crouch | input × 0.3 | `Attributes.SNEAKING_SPEED` |
+| Jump velocity | 0.42 | `Attributes.JUMP_STRENGTH` |
+| Gravity | 0.08 per tick | `Attributes.GRAVITY` |
+| Step-up height | 0.6 | `Attributes.STEP_HEIGHT` |
+| Air control | 0.02 (0.026 sprinting) | `Player.getFlyingSpeed` |
+| Horizontal drag | 0.91 | `LivingEntity.BASE_HORIZONTAL_AIR_DRAG` |
+| Vertical drag | 0.98 | `LivingEntity.BASE_VERTICAL_AIR_DRAG` |
+| Default block friction | 0.6 (ice 0.98) | `Block.getFriction`, `Blocks.ICE` |
+| Tiny-speed snap | \|v\| < 0.003 → 0 | `LivingEntity.aiStep`, `MIN_MOVEMENT_DISTANCE` |
+
+### 3.2 One tick of movement
+
+`LocalPlayer.aiStep` → `LivingEntity.aiStep` → `LivingEntity.travel` → `travelInAir`
+(the normal case; water and lava go to `travelInFluid`).
+
+1. **Input** (`LocalPlayer.modifyInput`). The WASD vector is scaled by 0.98
+   (`INPUT_FRICTION`), and by 0.3 when crouching or using an item. Diagonals are clamped so
+   they are no faster than straight lines.
+2. **Jump** (`LivingEntity.aiStep`). If jump is held, the player is on the ground and
+   `noJumpDelay == 0`, then `jumpFromGround` runs:
+   - vy = max(0.42, vy)
+   - if sprinting, add a 0.2 boost along the facing direction
+   - `noJumpDelay = 10`
+3. **Accelerate** (`handleRelativeFrictionAndCalculateMovement` → `moveRelative`).
+   - The input is rotated by yaw (`Entity.getInputVector`) and scaled by an acceleration:
+     - **on ground:** `getSpeed()`, which is 0.1 walking or 0.13 sprinting. On blocks with
+       friction > 0.6 it is multiplied by 0.216 / friction³, so ice gives very little grip.
+     - **in air:** 0.02, or 0.026 when sprinting.
+   - The result is *added* to velocity.
+4. **Move with collision.** `Entity.move(SELF, velocity)` (§3.3).
+5. **Gravity and drag** (`travelInAir`).
+   - vy -= 0.08
+   - vx, vz *= blockFriction × 0.91, where blockFriction is 0.6 on the ground and 1.0 in the air
+   - vy *= 0.98
+
+What these numbers produce:
+
+| Movement | Result |
+|---|---|
+| Ground walk | terminal ≈ 0.098 / (1 − 0.546) ≈ 0.216 b/t ≈ **4.3 m/s** |
+| Sprint | ≈ **5.6 m/s** |
+| Jump apex | ≈ **1.25 blocks** after ~6 ticks |
+| Falling | terminal ≈ 0.08 × 0.98 / 0.02 ≈ **3.92 b/t** (78 m/s) |
+| Sprint-jumping | carries more speed, because air drag is 0.91 instead of 0.546 |
+
+### 3.3 Collision (`Entity.move`, `Entity.collide`, `phys/shapes/Shapes`)
+
+- **Gather.** Collect the `VoxelShape`s of every block (and entity) in the box swept by the
+  move.
+- **Resolve one axis at a time** (`collideWithShapes`). The order comes from
+  `Direction.axisStepOrder(movement)`: **Y first**, then the horizontal axis with the larger
+  movement, then the other one. For each axis, `Shapes.collide` clips the movement to the
+  nearest face in that direction. The box is then moved before the next axis is tested.
+  Doing axes separately is what lets you slide along walls.
+- **Step-up.** If the entity was or is now on the ground and hit something horizontally, it
+  retries the move lifted by up to `maxUpStep()` = 0.6 (`collectCandidateStepUpHeights`). It
+  keeps the step result only if that goes further horizontally. This is how you walk up slabs
+  without jumping. Full blocks still need a jump.
+- **Flags afterwards:**
+  - `horizontalCollision` is set when an X or Z movement was clipped.
+  - `verticalCollisionBelow`, and so `onGround`, is set when a downward Y movement was clipped.
+  - A clipped axis has its velocity zeroed.
+- **Edge guard.** When crouching, `Player.maybeBackOffFromEdge` shrinks the X and Z movement in
+  0.05 steps until the player would no longer fall more than the step height. This stops you
+  walking off ledges while sneaking.
+
+### 3.4 Sprinting (`LocalPlayer.aiStep`)
+
+- **Starting a sprint:** double-tap forward within the sprint window (`sprintTriggerTime`),
+  or hold the sprint key, while moving forward. `canStartSprinting` also requires enough food
+  (`hasEnoughFoodToDoExhaustiveManoeuvres`), not using an item, not moving slowly, and so on.
+- **Ending a sprint:** hitting a wall (`horizontalCollision` with little forward movement),
+  releasing forward, or crouching.
+
+### 3.5 Simplification for the web demo
+
+- A fixed **20 Hz** simulation tick with interpolation for rendering, using exactly the
+  constants above.
+- AABB vs full-cube collision, axis by axis, Y first. Step-up isn't needed, since everything is
+  a full cube. The edge guard is kept for crouching.
+- Walk, sprint (double-tap W or Ctrl), crouch (Shift), and jump with the 10-tick delay. The
+  water drag and buoyancy model is simplified.
+- **Multiplayer:** player state is a plain object `{pos, vel, yaw, pitch, onGround, input, …}`.
+  It is advanced by a pure `stepPlayer(world, player, input)`, so a host could later run the
+  same function for each connected player.
+
+---
+
+## Class index
+
+| Area | Classes |
+|---|---|
+| Generator entry point | `world/level/levelgen/NoiseBasedChunkGenerator` |
+| Density graph | `NoiseRouter`, `NoiseRouterData`, `TerrainProvider`, `densityfunction/*` |
+| Noise | `synth/PerlinNoise`, `GradientNoise`, `NoiseStack`, `NormalNoise`, `BlendedNoise`, `Noises` |
+| Fluids | `Aquifer` |
+| Surface | `material/MaterialSystem`, `MaterialRules` |
+| Pipeline | `world/level/chunk/status/ChunkStatus`, `ChunkPyramid` |
+| Raycast | `client/Minecraft.pick`, `world/level/BlockGetter.clip / traverseBlocks` |
+| Breaking (client) | `client/multiplayer/MultiPlayerGameMode` |
+| Breaking (server) | `server/level/ServerPlayerGameMode` |
+| Break speed | `world/level/block/state/BlockBehaviour.getDestroyProgress`, `Player.getDestroySpeed` |
+| Placing | `world/item/BlockItem`, `world/item/context/BlockPlaceContext`, `CollisionGetter.isUnobstructed` |
+| Movement | `world/entity/LivingEntity` (`travel`, `travelInAir`, `jumpFromGround`, `aiStep`), `Entity` (`move`, `collide`, `moveRelative`) |
+| Player specifics | `world/entity/player/Player`, `world/entity/Avatar`, `client/player/LocalPlayer` |
+| Attributes | `world/entity/ai/attributes/Attributes` |
+| Block data | `world/level/block/Blocks` (hardness, friction, sound type) |

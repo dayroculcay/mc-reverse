@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voxel Sandbox</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: ui-monospace, Menlo, monospace; }
+    canvas#game { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
+    #crosshair { position: fixed; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; pointer-events: none; mix-blend-mode: difference; }
+    #crosshair::before, #crosshair::after { content: ''; position: absolute; background: #fff; }
+    #crosshair::before { left: 8px; top: 0; width: 2px; height: 18px; }
+    #crosshair::after { top: 8px; left: 0; height: 2px; width: 18px; }
+    #hotbar { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; background: rgba(0,0,0,.45); border-radius: 4px; }
+    .slot { width: 44px; height: 44px; display: grid; place-items: center; border: 2px solid rgba(255,255,255,.18); box-sizing: border-box; }
+    .slot.selected { border-color: #fff; background: rgba(255,255,255,.12); }
+    .slot .icon { width: 32px; height: 32px; image-rendering: pixelated; }
+    #item-label { position: fixed; left: 50%; bottom: 66px; transform: translateX(-50%); color: #fff; text-shadow: 1px 1px 0 #000; transition: opacity .4s; }
+    #mode { position: fixed; right: 10px; top: 8px; color: #fff; text-shadow: 1px 1px 0 #000; font-size: 13px; }
+    #debug { position: fixed; left: 6px; top: 6px; margin: 0; color: #fff; font-size: 12px; line-height: 1.35; background: rgba(0,0,0,.45); padding: 6px 8px; border-radius: 3px; white-space: pre; pointer-events: none; }
+    #underwater { position: fixed; inset: 0; background: rgba(30, 60, 160, .28); pointer-events: none; }
+    .screen { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.55); color: #fff; text-align: center; }
+    .screen[hidden], #debug[hidden], #underwater[hidden] { display: none; }
+    .panel { background: rgba(20,24,32,.9); padding: 22px 28px; border-radius: 8px; max-width: 460px; }
+    .panel h1 { margin: 0 0 6px; font-size: 22px; }
+    .panel p { margin: 6px 0 14px; color: #cfd6e0; }
+    .panel table { margin: 0 auto; border-collapse: collapse; font-size: 13px; text-align: left; }
+    .panel td { padding: 2px 10px; }
+    .panel td:first-child { color: #ffd479; white-space: nowrap; }
+    #pause { cursor: pointer; }
+    .panel p.small { font-size: 12px; margin: 14px 0 0; color: #9aa4b2; }
+    #loading { pointer-events: none; }
+    #hint { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); color: #fff; font-size: 13px; background: rgba(0,0,0,.5); padding: 4px 10px; border-radius: 3px; pointer-events: none; }
+    #hint[hidden] { display: none; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="underwater" hidden></div>
+  <div id="crosshair"></div>
+  <div id="hotbar"></div>
+  <div id="item-label"></div>
+  <div id="mode"></div>
+  <div id="hint" hidden></div>
+  <pre id="debug" hidden></pre>
+
+  <div id="pause" class="screen">
+    <div class="panel">
+      <h1>Voxel Sandbox</h1>
+      <p>Click anywhere to play. Press Esc to release the mouse.</p>
+      <table>
+        <tr><td>W A S D</td><td>move</td></tr>
+        <tr><td>W W (double-tap) / Ctrl</td><td>sprint</td></tr>
+        <tr><td>Space</td><td>jump / swim up</td></tr>
+        <tr><td>Shift</td><td>crouch (won't walk off edges)</td></tr>
+        <tr><td>Left mouse (hold)</td><td>break block</td></tr>
+        <tr><td>Right mouse</td><td>place block</td></tr>
+        <tr><td>1–9 / wheel</td><td>choose hotbar slot</td></tr>
+        <tr><td>G</td><td>toggle survival / creative breaking</td></tr>
+        <tr><td>M</td><td>sound on / off</td></tr>
+        <tr><td>B</td><td>view bobbing on / off</td></tr>
+        <tr><td>F3</td><td>debug info</td></tr>
+      </table>
+      <p class="small">Your builds are saved in this browser. Add <code>?fresh</code> to the URL to start over.</p>
+    </div>
+  </div>
+  <div id="loading" class="screen" hidden><div class="panel"><h1>Generating terrain…</h1></div></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
