@@ -727,6 +727,20 @@ roof), not a copy of the game's.
 - **Multiplayer:** generation is chunk-local and seeded, so every client builds the identical well,
   and changes to it sync like any other block edit (tested with two clients).
 
+### 4.15 Clouds
+
+`web/src/render/clouds.js`. The cloud pattern is original: seeded noise thresholded into
+8-block square cells, tiling every 1024 blocks.
+
+- **Height:** MC `EnvironmentAttributes.CLOUD_HEIGHT` defaults to **192.33** in a 384-block-tall
+  world. The demo world is 128 tall, so clouds sit at y = 118, just above the highest peaks.
+- **Drift:** MC `CloudRenderer` offsets clouds along x by **0.03** blocks per tick. The demo uses the
+  same speed and drives it from the shared game time, so every player sees the same clouds in the
+  same place.
+- **Colour:** clouds dim with the night sky light, and turn greyer and heavier in rain (MC blends
+  `CLOUD_COLOR` toward grey in rain). Hidden underwater.
+- **Simplification:** a single flat translucent layer (MC draws 3D cloud boxes in "fancy" mode).
+
 ---
 
 ## 5. Stage 7: local-network multiplayer (web demo)

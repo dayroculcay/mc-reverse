@@ -16,6 +16,7 @@ import { HandRenderer } from './hand.js';
 import { SkyRenderer } from './sky.js';
 import { MobRenderer } from './mobs.js';
 import { RainRenderer } from './rain.js';
+import { CloudRenderer } from './clouds.js';
 import { rainyLightFactor, rainySky, rainyFog } from '../core/weather.js';
 import { blockDef } from '../core/blocks.js';
 import { swingProgress } from '../core/player.js';
@@ -81,6 +82,7 @@ export class WorldRenderer {
     this.sky = new SkyRenderer(this.scene);
     this.mobRenderer = new MobRenderer(this.scene);
     this.rain = new RainRenderer(this.scene, this.world);
+    this.clouds = new CloudRenderer(this.scene);
     this.playerModels = new Map(); // player id → PlayerModel
     this.cameraMode = 0; // index into CAMERA_MODES (F5 cycles)
     // Lights only affect the Lambert-shaded player models; blocks bake their shading.
@@ -370,6 +372,7 @@ export class WorldRenderer {
     this.rebuildDirty(x, z);
     this.sky.update(this.camera, this.sim.dayTime, !p.eyeInWater, { zenith: skyNow, horizon, glow: glow * 0.85 * (1 - rainLevel * 0.8), sunDir, rain: rainLevel });
     this.rain.update(this.camera.position, rainLevel, dt, !p.eyeInWater);
+    this.clouds.update(this.camera, this.sim.dayTime + alpha, light, rainLevel, !p.eyeInWater);
 
     // Highlight follows the camera every frame; the tick uses the same ray.
     const d = lookVector(view.yaw, view.pitch);
