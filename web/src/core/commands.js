@@ -8,6 +8,9 @@
 //   /time add <N> | /time query <daytime|gametime>
 //     N accepts the TimeArgument units d (24000), s (20) and t (1)
 //   /gravity [value|reset]                  the GRAVITY attribute (default 0.08, range -1..1)
+//   /attribute <target> minecraft:gravity get [scale] | base get [scale] | base set <v> | base reset
+//                                           AttributeCommand; out-of-range values are clamped
+//                                           like RangedAttribute.sanitizeValue (/gravity rejects them)
 import { PHYS } from './constants.js';
 import { DAY_LENGTH, TIME_MARKERS, timeOfDay } from './daytime.js';
 
@@ -120,6 +123,66 @@ const COMMANDS = {
       p.gravity = g;
       return ok(`Gravity set to ${g}`);
     },
+  },
+};
+
+// Attributes the demo models. Only gravity so far (feature list in NOTES.md §4).
+const ATTRIBUTES = {
+  'minecraft:gravity': {
+    get: (p) => p.gravity,
+    set: (p, v) => { p.gravity = v; },
+    defaultValue: PHYS.gravity,
+    range: GRAVITY_RANGE,
+  },
+};
+
+/** Resolve @s / @p / a player name to a single player. */
+function resolveTarget(sim, self, token) {
+  if (token === '@s' || token === '@p') return self;
+  if (token?.startsWith('@')) return null;
+  return sim.players.get(token) ?? null;
+}
+
+const ATTRIBUTE_USAGE = '/attribute <target> minecraft:gravity <get [scale] | base get [scale] | base set <value> | base reset>';
+
+COMMANDS.attribute = {
+  usage: ATTRIBUTE_USAGE,
+  run(sim, self, [target, attrName, sub, ...rest]) {
+    if (!target || !attrName || !sub) return fail(`Usage: ${ATTRIBUTE_USAGE}`);
+    const p = resolveTarget(sim, self, target);
+    if (!p) return fail(`${target} isn't a single player here (use @s or a player name)`);
+    const id = attrName.includes(':') ? attrName.toLowerCase() : `minecraft:${attrName.toLowerCase()}`;
+    const attr = ATTRIBUTES[id];
+    if (!attr) return fail(`${id} isn't modelled in this demo (supported: ${Object.keys(ATTRIBUTES).join(', ')})`);
+    const scaled = (v, s) => (s === undefined ? v : v * Number(s));
+    const badScale = (s) => s !== undefined && !Number.isFinite(Number(s));
+
+    if (sub === 'get') {
+      if (badScale(rest[0])) return fail(`Not a number: ${rest[0]}`);
+      return ok(`${id} of ${p.id} is ${scaled(attr.get(p), rest[0])}`);
+    }
+    if (sub === 'modifier') return fail('Attribute modifiers aren\'t part of this demo; use base set');
+    if (sub !== 'base') return fail(`Usage: ${ATTRIBUTE_USAGE}`);
+
+    const [op, value] = rest;
+    if (op === 'get') {
+      if (badScale(value)) return fail(`Not a number: ${value}`);
+      return ok(`Base ${id} of ${p.id} is ${scaled(attr.get(p), value)}`);
+    }
+    if (op === 'reset') {
+      attr.set(p, attr.defaultValue);
+      return ok(`Base ${id} of ${p.id} reset to default ${attr.defaultValue}`);
+    }
+    if (op === 'set') {
+      const v = Number(value);
+      if (value === undefined || value.trim() === '' || !Number.isFinite(v)) return fail(`Not a number: ${value}`);
+      const [lo, hi] = attr.range;
+      const clamped = Math.min(hi, Math.max(lo, v));
+      attr.set(p, clamped);
+      const note = clamped !== v ? ` (clamped from ${v} to the allowed range ${lo}..${hi})` : '';
+      return ok(`Base ${id} of ${p.id} set to ${clamped}${note}`);
+    }
+    return fail(`Usage: ${ATTRIBUTE_USAGE}`);
   },
 };
 

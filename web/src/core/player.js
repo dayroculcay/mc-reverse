@@ -7,7 +7,7 @@
 // Orientation convention (matches Three.js camera rotation order 'YXZ'):
 //   yaw   (radians) 0 looks toward -Z, positive turns left (toward -X).
 //   pitch (radians) 0 is level, positive looks up.
-import { PHYS, VOID_Y, SPRINT_WINDOW } from './constants.js';
+import { PHYS, VOID_Y, SPRINT_WINDOW, FLY_TOGGLE_WINDOW } from './constants.js';
 import { blockDef, WATER } from './blocks.js';
 import { DEFAULT_HOTBAR } from './items.js';
 
@@ -45,6 +45,9 @@ export function createPlayer(id, { x = 0, y = 64, z = 0, mode = 'survival' } = {
     sprintTriggerTime: 0,
     hadForward: false,
     crouching: false,
+    flying: false, // creative flight (double-tap jump)
+    jumpTriggerTime: 0,
+    hadJump: false,
     jumpDelay: 0,
     fallDistance: 0,
     walkDist: 0,
@@ -266,7 +269,8 @@ export function stepPlayer(world, p, input, events = []) {
 
   // Pose: crouch when asked, or stay crouched if there is no room to stand.
   const standBox = playerAABB(p, p.x, p.y, p.z, PHYS.height);
-  p.crouching = input.sneak || (p.crouching && !boxIsFree(world, standBox));
+  // Flying players never crouch: Shift means "descend" (MC Player.getDesiredPose).
+  p.crouching = !p.flying && (input.sneak || (p.crouching && !boxIsFree(world, standBox)));
 
   // Sprinting (MC LocalPlayer.aiStep): hold the sprint key, or double-tap
   // forward. The first forward press opens a SPRINT_WINDOW-tick window; a
@@ -297,18 +301,47 @@ export function stepPlayer(world, p, input, events = []) {
   const eye = p.y + eyeHeight(p);
   p.eyeInWater = world.getBlock(Math.floor(p.x), Math.floor(eye), Math.floor(p.z)) === WATER;
 
+  // Creative flight toggle (MC LocalPlayer.aiStep): a second jump press
+  // within FLY_TOGGLE_WINDOW ticks of the first toggles flying. Taking off
+  // from the ground also jumps.
+  const jumpPressed = input.jump && !p.hadJump;
+  p.hadJump = input.jump;
+  let toggledFlight = false;
+  if (p.mode !== 'creative') p.flying = false;
+  else if (jumpPressed) {
+    if (p.jumpTriggerTime === 0) {
+      p.jumpTriggerTime = FLY_TOGGLE_WINDOW;
+    } else {
+      p.flying = !p.flying;
+      if (p.flying && p.onGround) jumpFromGround(world, p, events);
+      events.push({ type: p.flying ? 'flyStart' : 'flyStop', playerId: p.id });
+      toggledFlight = true;
+      p.jumpTriggerTime = 0;
+    }
+  }
+
+  if (p.flying) {
+    // Space / Shift move straight up and down (MC: ± flyingSpeed * 3 per tick).
+    const ya = (input.jump ? 1 : 0) - (input.sneak ? 1 : 0);
+    p.vy += ya * PHYS.flyingSpeed * PHYS.flyVerticalAccel;
+    p.fallDistance = 0;
+    travelFlying(world, p, strafe, forward, events);
+    if (p.onGround) {
+      p.flying = false; // touching the ground ends flight
+      events.push({ type: 'flyStop', playerId: p.id });
+    }
+    if (p.jumpTriggerTime > 0) p.jumpTriggerTime--;
+    if (p.y < VOID_Y) respawn(p);
+    return events;
+  }
+
   // Jumping (LivingEntity.aiStep / jumpFromGround).
-  if (input.jump) {
+  if (input.jump && !toggledFlight) {
     if (p.inWater) {
       p.vy += PHYS.waterSwimUp;
     } else if (p.onGround && p.jumpDelay === 0) {
-      p.vy = Math.max(PHYS.jumpVelocity, p.vy);
-      if (p.sprinting) {
-        p.vx += -Math.sin(p.yaw) * PHYS.sprintJumpBoost;
-        p.vz += -Math.cos(p.yaw) * PHYS.sprintJumpBoost;
-      }
+      jumpFromGround(world, p, events);
       p.jumpDelay = PHYS.jumpDelayTicks;
-      events.push({ type: 'jump', playerId: p.id, block: blockBelow(world, p) });
     }
   } else {
     p.jumpDelay = 0;
@@ -316,9 +349,34 @@ export function stepPlayer(world, p, input, events = []) {
 
   if (p.inWater) travelInWater(world, p, strafe, forward, events);
   else travelInAir(world, p, strafe, forward, events);
+  if (p.jumpTriggerTime > 0) p.jumpTriggerTime--; // MC Player.aiStep, after the toggle check
 
   if (p.y < VOID_Y) respawn(p);
   return events;
+}
+
+/** MC LivingEntity.jumpFromGround. */
+function jumpFromGround(world, p, events) {
+  p.vy = Math.max(PHYS.jumpVelocity, p.vy);
+  if (p.sprinting) {
+    p.vx += -Math.sin(p.yaw) * PHYS.sprintJumpBoost;
+    p.vz += -Math.cos(p.yaw) * PHYS.sprintJumpBoost;
+  }
+  events.push({ type: 'jump', playerId: p.id, block: blockBelow(world, p) });
+}
+
+/**
+ * MC Player.travel while flying: normal air movement with the flying
+ * acceleration, then vertical speed is reset to 0.6x its value from before
+ * the move, which cancels gravity.
+ */
+function travelFlying(world, p, strafe, forward, events) {
+  const vyBefore = p.vy;
+  moveRelative(p, strafe, forward, PHYS.flyingSpeed * (p.sprinting ? 2 : 1));
+  moveWithCollision(world, p, p.vx, p.vy, p.vz, events);
+  p.vx *= PHYS.horizontalDrag;
+  p.vz *= PHYS.horizontalDrag;
+  p.vy = vyBefore * PHYS.flyVerticalDrag;
 }
 
 /** MC LivingEntity.travelInAir. */

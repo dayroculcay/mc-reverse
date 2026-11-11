@@ -118,7 +118,7 @@ export class Hud {
       `Block ${bx} ${Math.floor(p.y)} ${bz}   chunk ${toChunkCoord(p.x)} ${toChunkCoord(p.z)} [${toLocal(bx)} ${toLocal(bz)}]`,
       `Facing ${facing}  yaw ${f(yawDeg, 1)}°  pitch ${f((p.pitch * 180) / Math.PI, 1)}°`,
       `Vel ${f(p.vx)} ${f(p.vy)} ${f(p.vz)}   speed ${f(Math.hypot(p.x - p.prevX, p.z - p.prevZ) * 20, 2)} m/s`,
-      `onGround ${p.onGround}  sprint ${p.sprinting}  crouch ${p.crouching}  water ${p.inWater}`,
+      `onGround ${p.onGround}  sprint ${p.sprinting}  crouch ${p.crouching}  water ${p.inWater}  flying ${p.flying}`,
       `hCollision ${p.horizontalCollision}  fall ${f(p.fallDistance, 2)}  jumpDelay ${p.jumpDelay}`,
       `Mode ${p.mode}  held ${p.hotbar[p.slot]}`,
       t ? `Target ${blockDef(t.block).name} @ ${t.x} ${t.y} ${t.z}  face ${t.face.x},${t.face.y},${t.face.z}  dist ${f(t.distance, 2)}`

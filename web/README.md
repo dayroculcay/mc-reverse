@@ -14,10 +14,11 @@ Then open http://localhost:8080/ and click the page to capture the mouse.
 URL options: `?seed=123` (world seed), `?radius=6` (view distance in chunks), `?debug` (start with F3 panel open),
 `?fresh` (discard this seed's saved builds and start over).
 
-Controls: WASD move, double-tap W or Ctrl sprint, Space jump/swim, Shift crouch, hold left mouse break,
+Controls: WASD move, double-tap W or Ctrl sprint, Space jump/swim, double-tap Space to fly (creative), Shift crouch, hold left mouse break,
 right mouse place, 1–9 / wheel hotbar, G creative/survival breaking, M sound, B view bobbing, F3 debug, Esc pause.
 T or / opens the command line: `/help`, `/gamemode <survival|creative>`, `/tp <x y z>` (`~` relative),
-`/time set <day|noon|night|midnight|ticks>`, `/time add|query`, `/gravity [value|reset]`.
+`/time set <day|noon|night|midnight|ticks>`, `/time add|query`, `/gravity [value|reset]`,
+`/attribute @s minecraft:gravity base set|get|reset`.
 If the browser refuses mouse capture, the game still starts: drag to look, click to break.
 
 Builds and your position are saved in this browser's localStorage (per seed) every 10 s and when you pause.
@@ -27,7 +28,7 @@ Requires Node.js 18+ (no `npm install` needed; Three.js r170 is vendored in `ven
 ## Test
 
 ```
-npm test                 # 40 headless tests: physics, breaking/placing, terrain, raycast, commands
+npm test                 # 46 headless tests: physics, flight, breaking/placing, terrain, raycast, commands
 npm run preview -- 7     # ASCII map + cross-section of seed 7
 ```
 
