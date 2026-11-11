@@ -9,11 +9,25 @@ import {
 } from './constants.js';
 import { blockDef, AIR } from './blocks.js';
 import { itemDef } from './items.js';
+import { removeFromSlot } from './inventory.js';
+import { blockDrops } from './loot.js';
 import { raycast } from './raycast.js';
 import { eyeHeight, lookVector, playerAABB } from './player.js';
 
+/** Name of the item in the selected hotbar slot, or null. */
+export function heldItemName(p) {
+  return p.inventory[p.slot]?.item ?? null;
+}
+
 export function heldItem(p) {
-  return itemDef(p.hotbar[p.slot]);
+  return itemDef(heldItemName(p));
+}
+
+/** MC Player.hasCorrectToolForDrops. */
+export function hasCorrectToolForDrops(p, blockId) {
+  const block = blockDef(blockId);
+  const item = heldItem(p);
+  return !block.requiresTool || (item?.kind === 'tool' && item.toolType === block.tool);
 }
 
 /** Progress added per tick of mining (MC BlockBehaviour.getDestroyProgress). */
@@ -27,8 +41,7 @@ export function destroyProgressPerTick(p, blockId) {
   let speed = effectiveTool ? item.speed : 1;
   if (p.eyeInWater) speed /= 5;
   if (!p.onGround) speed /= 5;
-  const correct = !block.requiresTool || effectiveTool;
-  return speed / block.hardness / (correct ? 30 : 100);
+  return speed / block.hardness / (hasCorrectToolForDrops(p, blockId) ? 30 : 100);
 }
 
 export function targetBlock(world, p) {
@@ -44,7 +57,10 @@ function resetMining(p) {
 
 function breakBlock(world, p, hit, events) {
   if (!world.setBlock(hit.x, hit.y, hit.z, AIR, { playerId: p.id, action: 'break' })) return;
-  events.push({ type: 'blockBroken', playerId: p.id, x: hit.x, y: hit.y, z: hit.z, block: hit.block });
+  // Survival + the right tool → loot (MC ServerPlayerGameMode.destroyBlock →
+  // Block.playerDestroy). Creative breaks never drop anything.
+  const drops = p.mode === 'survival' && hasCorrectToolForDrops(p, hit.block) ? blockDrops(hit.block, world.rng) : [];
+  events.push({ type: 'blockBroken', playerId: p.id, x: hit.x, y: hit.y, z: hit.z, block: hit.block, drops });
 }
 
 /** MC startDestroyBlock: begin mining a new target (or break it instantly). */
@@ -112,6 +128,7 @@ export function tryPlace(world, p, hit, players, events) {
     }
   }
   if (!world.setBlock(tx, ty, tz, item.block, { playerId: p.id, action: 'place' })) return false;
+  if (p.mode !== 'creative') removeFromSlot(p.inventory, p.slot, 1); // MC ItemStack.consume (not in creative)
   events.push({ type: 'blockPlaced', playerId: p.id, x: tx, y: ty, z: tz, block: item.block });
   return true;
 }

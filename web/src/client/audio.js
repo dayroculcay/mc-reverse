@@ -173,6 +173,31 @@ export class SoundEngine {
     }, (end - ctx.currentTime + 0.1) * 1000);
   }
 
+  /** A short rising "pop" when an item is collected (original sound). */
+  playPickup(x, y, z) {
+    if (!this.ctx || this.muted || this.voices >= MAX_VOICES) return;
+    const where = this.spatial(x, y, z);
+    if (!where) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.005;
+    const pitch = 1 + (Math.random() - Math.random()) * 0.35; // random pitch, like MC's pickup sound
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520 * pitch, t0);
+    osc.frequency.exponentialRampToValueAtTime(1040 * pitch, t0 + 0.06);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.exponentialRampToValueAtTime(0.18 * where.gain, t0 + 0.008);
+    env.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+    const pan = ctx.createStereoPanner();
+    pan.pan.value = where.pan;
+    osc.connect(env).connect(pan).connect(this.master);
+    osc.start(t0);
+    osc.stop(t0 + 0.13);
+    this.voices++;
+    setTimeout(() => { this.voices--; pan.disconnect(); }, 200);
+  }
+
   /** Play sounds for a batch of simulation events. */
   handleEvents(events, players) {
     for (const e of events) {
@@ -195,6 +220,9 @@ export class SoundEngine {
           break;
         case 'blockBroken':
           this.play(blockDef(e.block).sound, 'break', e.x + 0.5, e.y + 0.5, e.z + 0.5);
+          break;
+        case 'itemPickup':
+          this.playPickup(e.x, e.y, e.z);
           break;
         case 'blockPlaced':
           this.play(blockDef(e.block).sound, 'place', e.x + 0.5, e.y + 0.5, e.z + 0.5);

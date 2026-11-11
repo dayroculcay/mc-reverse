@@ -431,3 +431,65 @@ takes any double, and `RangedAttribute.sanitizeValue` clamps it to −1..1. Othe
 
 Simplification: the demo flies the same way in water. MC routes flying players through
 `travelInFluid` when submerged.
+
+### 4.3 Block drops, dropped items and pickup
+
+**When a block drops anything.** `ServerPlayerGameMode.destroyBlock` only calls
+`Block.playerDestroy` (which rolls the loot table) in survival and only when
+`Player.hasCorrectToolForDrops` passes. That check is `!requiresCorrectToolForDrops ||
+tool.isCorrectToolForDrops`. So stone or ore mined by hand breaks but drops nothing, and creative
+never drops.
+
+**What drops.** Loot tables are JSON in `data/minecraft/loot_table/blocks/`. Most start with a
+silk-touch (or shears) branch that drops the block itself; the demo has no enchantments, so it
+uses the other branch with fortune 0:
+
+| Block | Drop (no silk touch, no fortune) |
+|---|---|
+| stone | cobblestone |
+| grass_block | dirt |
+| coal_ore / iron_ore | coal / raw_iron |
+| snow_block | 4 snowballs |
+| gravel | flint at 10% (`table_bonus` chances[0] = 0.1), otherwise gravel |
+| oak_leaves | sapling 5%, 1–2 sticks 2%, apple 0.5%; usually nothing |
+| glass, ice | nothing (silk-touch-only pool) |
+| dirt, cobblestone, planks, sand, log | the block itself |
+
+**Spawning** (`Block.popResource`). The item spawns at the block centre ± 0.25 on each axis
+(y lowered by half the item height). The `ItemEntity` constructor gives it a velocity of
+(rand −0.1..0.1, **0.2**, rand −0.1..0.1). `popResource` calls `setDefaultPickUpDelay()`, which
+sets a **10-tick** pickup delay.
+
+**Item entity** (`world/entity/item/ItemEntity`, size from `EntityTypes`: **0.25 × 0.25**).
+
+| | MC | Demo |
+|---|---|---|
+| Gravity | `getDefaultGravity()` = **0.04** | same |
+| Drag | `getAirDrag()` 0.98 on all axes; on the ground horizontal also × block friction | same |
+| Bounce | `tick` multiplies vy by −0.5 when on the ground and vy < 0. But `Entity.restituteMovementAfterCollisions` already zeroed vy on landing (bounciness 0 except special blocks), so items just come to rest. | Items come to rest; no bounce |
+| Water | `setUnderwaterMovement`: x and z × 0.99, and vy gets +5e-4 while vy < 0.06 (slowly floats up) | same |
+| Stuck in a block | `moveTowardsClosestSpace` | Popped up to the top of the block (simplified) |
+| Merging | `mergeWithNeighbours`: every 2 ticks if it moved to a new block, else every 40. Partners are same-item stacks inside its box inflated (0.5, 0, 0.5). The larger stack absorbs the smaller one, up to max stack size. | same |
+| Despawn | `LIFETIME` = **6000 ticks** (5 min) | same |
+
+**Pickup** (`Player.aiStep` → `touch` → `ItemEntity.playerTouch`). The player's box is inflated by
+**(1.0, 0.5, 1.0)**, and any item inside it with `pickupDelay == 0` is offered to the inventory.
+A partial fit leaves the rest on the ground.
+
+**Inventory** (`world/entity/player/Inventory`). 36 slots, 0–8 being the hotbar. `add()` fills slots
+in this order:
+1. The selected slot, if it holds the same item and has room.
+2. Any other stack of that item, in slot order.
+3. The first empty slot.
+
+Stacks hold `Item.DEFAULT_MAX_STACK_SIZE` = **64**; tools hold 1 and snowballs 16
+(`stacksTo(16)`). Placing a block consumes one item (`ItemStack.consume`) except in creative.
+
+**Rendering** (`client/renderer/entity/ItemEntityRenderer`, `ItemClusterRenderState`):
+- **Bob:** sin(age / 10 + bobOffs) × 0.1 + 0.1, plus a minimum hover of 0.0625.
+- **Spin:** `ItemEntity.getSpin` = age / 20 + bobOffs radians, where bobOffs is a random phase per item.
+- **Copies:** stacks draw 1 / 2 / 3 / 4 / 5 copies for counts ≤1 / ≤16 / ≤32 / ≤48 / more
+  (`getRenderedAmount`).
+
+Block items render as small cubes; other items as flat icons (original pixel art in
+`textures.js`).

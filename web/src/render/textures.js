@@ -261,4 +261,45 @@ export function drawToolIcon(type) {
   return c;
 }
 
+/** Original 16x16 icons for non-block items (materials dropped by blocks). */
+export function drawMaterialIcon(name) {
+  const p = new Pixels();
+  const rng = makeRng(hashString('icon:' + name));
+  const lump = (base, hi, lo, cx = 7.5, cy = 8.5, rx = 5, ry = 4.2) => {
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (rng() - 0.5) * 0.35;
+        if (d < 1) p.set(x, y, d < 0.35 && x < cx && y < cy ? hi : d > 0.75 ? lo : shade(base, 0.9 + rng() * 0.2));
+      }
+    }
+  };
+  switch (name) {
+    case 'coal': lump([46, 46, 50], [96, 96, 104], [20, 20, 22]); break;
+    case 'raw_iron': lump([196, 160, 126], [232, 206, 178], [128, 96, 72]); break;
+    case 'flint': {
+      for (let y = 3; y < 14; y++) for (let x = 4; x < 12; x++) {
+        if (Math.abs(x - 8) + Math.abs(y - 8) * 0.8 < 5.5) p.set(x, y, x + y < 14 ? [120, 120, 126] : [64, 64, 70]);
+      }
+      break;
+    }
+    case 'stick': for (let i = 2; i < 14; i++) { p.set(i, 15 - i, [150, 108, 64]); p.set(i + 1, 15 - i, [104, 74, 44]); } break;
+    case 'apple': {
+      lump([196, 40, 44], [240, 120, 120], [130, 20, 24], 7.5, 9.5, 5, 4.6);
+      p.set(8, 3, [96, 70, 40]); p.set(8, 4, [96, 70, 40]); p.set(9, 3, [70, 150, 60]); p.set(10, 2, [70, 150, 60]);
+      break;
+    }
+    case 'sapling': {
+      for (let y = 8; y < 15; y++) p.set(8, y, [110, 80, 48]);
+      lump([70, 140, 52], [120, 190, 90], [40, 92, 32], 8, 6.5, 4.5, 4);
+      break;
+    }
+    case 'snowball': lump([236, 242, 250], [255, 255, 255], [180, 196, 214], 8, 8, 4.6, 4.6); break;
+    default: lump([200, 0, 200], [255, 120, 255], [120, 0, 120]); // unknown item: obvious magenta
+  }
+  const c = document.createElement('canvas');
+  c.width = c.height = TILE;
+  c.getContext('2d').putImageData(new ImageData(p.data, TILE, TILE), 0, 0);
+  return c;
+}
+
 export { mixc };

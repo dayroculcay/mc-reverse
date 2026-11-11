@@ -1,38 +1,13 @@
 // DOM overlay: hotbar, debug panel, underwater tint, loading and pause screens.
-import { itemDef } from '../core/items.js';
 import { blockDef } from '../core/blocks.js';
 import { toChunkCoord, toLocal } from '../core/chunk.js';
-import { BLOCK_FACES, drawToolIcon } from '../render/textures.js';
+import { HOTBAR_SIZE } from '../core/inventory.js';
 
-/** Small isometric cube icon from the atlas tiles. */
-function cubeIcon(atlas, blockName, size = 32) {
-  const [top, side] = BLOCK_FACES[blockName];
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  const s = size / 32;
-  const t = atlas.tileCanvas(top), sd = atlas.tileCanvas(side);
-  const face = (img, a, b, cc, d, e, f, dark) => {
-    g.save();
-    g.setTransform(a * s, b * s, cc * s, d * s, e * s, f * s);
-    g.drawImage(img, 0, 0);
-    if (dark) {
-      g.fillStyle = `rgba(0,0,0,${dark})`;
-      g.fillRect(0, 0, 16, 16);
-    }
-    g.restore();
-  };
-  // top (rhombus), left and right sides
-  face(t, 0.875, 0.4375, -0.875, 0.4375, 16, 1, 0);
-  face(sd, 0.875, 0.4375, 0, 1, 2, 8, 0.2);
-  face(sd, 0.875, -0.4375, 0, 1, 16, 15, 0.4);
-  return c;
-}
+const itemLabel = (name) => name.replace(/_/g, ' ');
 
 export class Hud {
-  constructor(atlas, player) {
-    this.atlas = atlas;
+  constructor(icons, player) {
+    this.icons = icons;
     this.player = player;
     this.el = {
       hotbar: document.getElementById('hotbar'),
@@ -46,21 +21,41 @@ export class Hud {
     };
     this.showDebug = false;
     this.slots = [];
-    for (const name of player.hotbar) {
+    for (let i = 0; i < HOTBAR_SIZE; i++) {
       const slot = document.createElement('div');
       slot.className = 'slot';
-      const item = itemDef(name);
-      const icon = item.kind === 'tool' ? drawToolIcon(item.toolType) : cubeIcon(atlas, blockDef(item.block).name);
-      icon.className = 'icon';
-      slot.appendChild(icon);
       this.el.hotbar.appendChild(slot);
       this.slots.push(slot);
     }
+    this.hotbarKey = '';
     this.lastSlot = -1;
     this.labelTimer = 0;
     this.frames = 0;
     this.fps = 0;
     this.fpsTime = performance.now();
+  }
+
+  /** Redraw hotbar slots only when their contents change. */
+  renderHotbar(p) {
+    const key = p.inventory.slice(0, HOTBAR_SIZE).map((s) => (s ? `${s.item}:${s.count}` : '-')).join('|') + p.mode;
+    if (key === this.hotbarKey) return;
+    this.hotbarKey = key;
+    for (let i = 0; i < HOTBAR_SIZE; i++) {
+      const s = p.inventory[i];
+      const slot = this.slots[i];
+      slot.replaceChildren();
+      if (!s) continue;
+      const icon = this.icons.get(s.item).cloneNode();
+      icon.getContext('2d').drawImage(this.icons.get(s.item), 0, 0);
+      icon.className = 'icon';
+      slot.appendChild(icon);
+      if (s.count > 1 && p.mode !== 'creative') {
+        const n = document.createElement('span');
+        n.className = 'count';
+        n.textContent = s.count;
+        slot.appendChild(n);
+      }
+    }
   }
 
   setPaused(paused) {
@@ -82,12 +77,12 @@ export class Hud {
   update(dt, { sim, renderer, audio, loading }) {
     const p = this.player;
     this.el.loading.hidden = !loading;
+    this.renderHotbar(p);
     if (p.slot !== this.lastSlot) {
       this.slots.forEach((s, i) => s.classList.toggle('selected', i === p.slot));
       this.lastSlot = p.slot;
-      this.el.label.textContent = p.hotbar[p.slot];
-      this.el.label.style.opacity = 1;
-      this.labelTimer = 1.5;
+      const held = p.inventory[p.slot];
+      this.toast(held ? itemLabel(held.item) : '');
     }
     if (this.labelTimer > 0 && (this.labelTimer -= dt) <= 0) this.el.label.style.opacity = 0;
     this.el.water.hidden = !p.eyeInWater;
@@ -120,7 +115,7 @@ export class Hud {
       `Vel ${f(p.vx)} ${f(p.vy)} ${f(p.vz)}   speed ${f(Math.hypot(p.x - p.prevX, p.z - p.prevZ) * 20, 2)} m/s`,
       `onGround ${p.onGround}  sprint ${p.sprinting}  crouch ${p.crouching}  water ${p.inWater}  flying ${p.flying}`,
       `hCollision ${p.horizontalCollision}  fall ${f(p.fallDistance, 2)}  jumpDelay ${p.jumpDelay}`,
-      `Mode ${p.mode}  held ${p.hotbar[p.slot]}`,
+      `Mode ${p.mode}  held ${p.inventory[p.slot] ? `${p.inventory[p.slot].item} x${p.inventory[p.slot].count}` : 'nothing'}  items in world ${sim.items.size}`,
       t ? `Target ${blockDef(t.block).name} @ ${t.x} ${t.y} ${t.z}  face ${t.face.x},${t.face.y},${t.face.z}  dist ${f(t.distance, 2)}`
         : 'Target none',
       `Mining ${p.mining.active ? `${f(p.mining.progress * 100, 0)}% (${p.mining.ticks} ticks)` : '-'}  breakDelay ${p.breakDelay}`,

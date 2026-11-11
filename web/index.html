@@ -14,7 +14,9 @@
     #hotbar { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; background: rgba(0,0,0,.45); border-radius: 4px; }
     .slot { width: 44px; height: 44px; display: grid; place-items: center; border: 2px solid rgba(255,255,255,.18); box-sizing: border-box; }
     .slot.selected { border-color: #fff; background: rgba(255,255,255,.12); }
+    .slot { position: relative; }
     .slot .icon { width: 32px; height: 32px; image-rendering: pixelated; }
+    .slot .count { position: absolute; right: 3px; bottom: 1px; color: #fff; font-size: 12px; font-weight: bold; text-shadow: 1px 1px 0 #000; }
     #item-label { position: fixed; left: 50%; bottom: 66px; transform: translateX(-50%); color: #fff; text-shadow: 1px 1px 0 #000; transition: opacity .4s; }
     #mode { position: fixed; right: 10px; top: 8px; color: #fff; text-shadow: 1px 1px 0 #000; font-size: 13px; }
     #debug { position: fixed; left: 6px; top: 6px; margin: 0; color: #fff; font-size: 12px; line-height: 1.35; background: rgba(0,0,0,.45); padding: 6px 8px; border-radius: 3px; white-space: pre; pointer-events: none; }

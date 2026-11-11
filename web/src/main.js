@@ -9,6 +9,11 @@ import { Hud } from './client/hud.js';
 import { SoundEngine } from './client/audio.js';
 import { loadSave, writeSave, clearSave } from './client/save.js';
 import { Chat } from './client/chat.js';
+import { INVENTORY_SIZE } from './core/inventory.js';
+import { itemDef } from './core/items.js';
+
+const validInventory = (inv) => Array.isArray(inv) && inv.length === INVENTORY_SIZE
+  && inv.every((s) => s === null || (itemDef(s?.item) && Number.isInteger(s.count) && s.count > 0));
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 12345);
@@ -26,12 +31,13 @@ const player = sim.addPlayer(PLAYER_ID, save ? { spawn: save.player, mode: save.
 const canvas = document.getElementById('game');
 const renderer = new WorldRenderer(canvas, sim, PLAYER_ID);
 const input = new InputController(canvas);
-const hud = new Hud(renderer.atlas, player);
+const hud = new Hud(renderer.icons, player);
 const audio = new SoundEngine();
 const chat = new Chat({ sim, playerId: PLAYER_ID, input });
 if (save) {
   if (Number.isFinite(save.dayTime)) sim.dayTime = save.dayTime;
   if (Number.isFinite(save.player.gravity)) player.gravity = save.player.gravity;
+  if (validInventory(save.player.inventory)) player.inventory = save.player.inventory;
   input.yaw = save.player.yaw ?? 0;
   input.pitch = save.player.pitch ?? 0;
   input.slot = save.player.slot ?? 0;
