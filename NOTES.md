@@ -632,3 +632,15 @@ else: blocks, items, health, inventory, commands. It accepts movement reports af
 - No lag compensation for breaking blocks: the host checks reach against its latest position for you.
 - A browser tab in the background stops its game loop (`requestAnimationFrame` pauses), so that
   player freezes in place for others until the tab is shown again.
+
+### 4.8 Empty-hand arm
+
+When the selected slot is empty, MC draws the player's bare arm
+(`client/renderer/FirstPersonHandsAndItemsRenderer.renderPlayerArm`; this class was
+`ItemInHandRenderer` in older versions). The demo uses the same placement idea (lower right, angled
+in toward the centre) and the same swing curves for progress *a*:
+- offsets −0.3·sin(√a·π) sideways, 0.4·sin(√a·2π) up and down, −0.4·sin(a·π) forward;
+- a turn of sin(√a·π)·70° and a tilt of sin(a²·π)·−20°.
+
+Offsets and angles are scaled to the demo's hand camera. The arm is the demo's own Rover character:
+a skin-toned forearm and hand with an orange suit cuff.
