@@ -54,3 +54,21 @@ test('pigs never walk off a cliff higher than 3 blocks', () => {
     assert.ok(lowest >= 15 - 1e-6, `seed ${seed}: pig fell to y=${lowest}`);
   }
 });
+
+test('cows, sheep and chickens spawn by MC farm-animal weights with their own stats', async () => {
+  const { pickAnimalType, ANIMALS, createMob } = await import('../src/core/mobs.js');
+  const rng = makeRng(5), n = { sheep: 0, pig: 0, chicken: 0, cow: 0 };
+  for (let i = 0; i < 40000; i++) n[pickAnimalType(rng)]++;
+  for (const [t, a] of Object.entries(ANIMALS)) assert.ok(Math.abs(n[t] / 40000 - a.weight / 40) < 0.01, `${t}: ${n[t]}`);
+  assert.deepEqual([ANIMALS.cow.speed, ANIMALS.sheep.health, ANIMALS.chicken.width], [0.2, 8, 0.4]);
+  const w = flatWorld();
+  const c = createMob('chicken', 0.5, 20, 0.5, rng), p = createMob('pig', 2.5, 20, 0.5, rng);
+  let tc = 0, tp = 0;
+  while (!c.onGround && tc < 400) { tickMob(w, c, rng); tc++; }
+  while (!p.onGround && tp < 400) { tickMob(w, p, rng); tp++; }
+  assert.ok(tc > tp * 2, `chicken flutters down slower (${tc} vs ${tp} ticks)`);
+  const cow = createMob('cow', 0.5, 5, 0.5, rng);
+  let moved = 0;
+  for (let t = 0; t < 2000; t++) { tickMob(w, cow, rng); moved += Math.hypot(cow.x - cow.prevX, cow.z - cow.prevZ); }
+  assert.ok(moved > 5, 'cows wander too');
+});
