@@ -17,7 +17,8 @@ to allow incoming connections for `node` the first time).
 
 Everyone who opens the page joins the same world, hosted by the `npm start` process. The host
 saves the world and every player (by name) to `web/saves/` every 30 s and when you press Ctrl+C.
-Pick a name with `?name=Alex` (otherwise a random one is remembered in your browser).
+Each player types a name on the start screen before joining; it is remembered in the browser
+and shown above your head to other players (`?name=Alex` pre-fills it).
 Host options: `node tools/server.mjs --lan --port 8080 --seed 12345 --fresh`.
 Opening the page without a host (or with `?offline`) plays single-player with browser saves.
 URL options: `?seed=123` (world seed), `?radius=6` (view distance in chunks), `?debug` (start with F3 panel open),
