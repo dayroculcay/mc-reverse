@@ -370,3 +370,38 @@ What these numbers produce:
 | Player specifics | `world/entity/player/Player`, `world/entity/Avatar`, `client/player/LocalPlayer` |
 | Attributes | `world/entity/ai/attributes/Attributes` |
 | Block data | `world/level/block/Blocks` (hardness, friction, sound type) |
+
+---
+
+## 4. Stage 6 features (web demo)
+
+Each feature below was checked against the decompiled 26.3 code first. Paths
+are relative to `decompiled/net/minecraft/`.
+
+### 4.1 Command line, `/gamemode`, `/tp`, `/time`, `/gravity`
+
+**Opening the command line.** `client/Options` binds two keys: `keyChat` (T) opens an empty chat
+line and `keyCommand` (/) opens it with `/` already typed. In the demo, the key that opens the
+bar is swallowed so it isn't typed into the field. Up and Down recall earlier lines. Messages fade
+after 10 s while the bar is closed.
+
+**Where commands run.** In MC, commands are Brigadier trees registered in `server/commands/*` and
+run on the server. In the demo, `src/core/commands.js` runs inside the `Simulation`, so a
+multiplayer host can execute them for whichever player typed them.
+
+| Command | MC source | What the demo matches |
+|---|---|---|
+| `/gamemode <mode>` | `GameModeCommand`, `world/level/GameType` | Mode names are `survival`, `creative`, `adventure`, `spectator`. The demo supports the first two and gives a clear error for the others. Success message follows MC's "Set own game mode to …". |
+| `/tp <x> <y> <z>`, `/tp <player>` | `TeleportCommand`, `commands/arguments/coordinates/WorldCoordinate` | `~` means relative to the current position (`~` alone = unchanged). A whole number for x or z, written without a decimal point, gets +0.5 so you land in the block's centre; y never does. Teleporting clears velocity and fall distance. |
+| `/time set\|add\|query` | `TimeCommand`, `world/clock/ClockTimeMarkers`, `world/timeline/Timelines` | 26.3 replaced the single day counter with "clocks". The Overworld day clock (`Timelines.OVERWORLD_DAY`) has a period of **24000 ticks** and markers **day = 1000, noon = 6000, night = 13000, midnight = 18000**. Time values accept the `TimeArgument` units **d = 24000, s = 20, t = 1**. |
+| `/gravity [value\|reset]` | `world/entity/ai/attributes/Attributes.GRAVITY` | In MC, gravity is a per-entity attribute: `RangedAttribute(0.08, -1.0, 1.0)`. The demo stores it per player (`player.gravity`), rejects values outside −1..1, and uses it each tick in `travelInAir`. Water sinking uses gravity ÷ 16, like `LivingEntity.getFluidFallingAdjustedMovement`. In MC you'd write `/attribute @s minecraft:gravity base set <v>`; `/gravity` is a demo shortcut for that. |
+
+**Day/night cycle** (`src/core/daytime.js`). `Timelines.OVERWORLD_DAY` drives the sky through
+keyframed tracks; the demo samples two of them, linearly and wrapping around the day:
+
+- **`SKY_LIGHT_FACTOR`:** 1.0 from tick 730 to 11270, ramping to 0.24 by 13140, holding until
+  22860, then back up through dawn. The renderer multiplies every block material by this.
+- **`SKY_COLOR`:** full from 133 to 11867, fading to black by 13670, holding until 22330. The demo
+  fades to a deep blue instead of pure black.
+
+The clock advances one tick per game tick and is saved with the world.

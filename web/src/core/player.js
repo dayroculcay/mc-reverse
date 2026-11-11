@@ -51,6 +51,7 @@ export function createPlayer(id, { x = 0, y = 64, z = 0, mode = 'survival' } = {
     prevWalkDist: 0, // previous tick, for view-bobbing interpolation
     nextStep: 1,
     spawn: { x, y, z },
+    gravity: PHYS.gravity, // per-player, like MC's GRAVITY attribute (/gravity)
     hotbar: [...DEFAULT_HOTBAR],
     slot: 0,
     target: null, // block under the crosshair (set by interaction.js)
@@ -335,7 +336,7 @@ function travelInAir(world, p, strafe, forward, events) {
   moveWithCollision(world, p, p.vx, p.vy, p.vz, events);
 
   const h = friction * PHYS.horizontalDrag;
-  p.vy = (p.vy - PHYS.gravity) * PHYS.verticalDrag;
+  p.vy = (p.vy - p.gravity) * PHYS.verticalDrag;
   p.vx *= h;
   p.vz *= h;
 }
@@ -348,7 +349,7 @@ function travelInWater(world, p, strafe, forward, events) {
   p.vx *= PHYS.waterDrag;
   p.vy *= PHYS.waterDrag;
   p.vz *= PHYS.waterDrag;
-  p.vy -= PHYS.waterSink;
+  p.vy -= p.gravity / 16; // MC getFluidFallingAdjustedMovement
   // Let the player climb out onto a ledge (MC: isFree check, then vy = 0.3).
   if (p.horizontalCollision) {
     const b = playerAABB(p, p.x + p.vx, startY + p.vy + 0.6, p.z + p.vz);

@@ -8,6 +8,7 @@ import { InputController } from './client/input.js';
 import { Hud } from './client/hud.js';
 import { SoundEngine } from './client/audio.js';
 import { loadSave, writeSave, clearSave } from './client/save.js';
+import { Chat } from './client/chat.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 12345);
@@ -27,12 +28,16 @@ const renderer = new WorldRenderer(canvas, sim, PLAYER_ID);
 const input = new InputController(canvas);
 const hud = new Hud(renderer.atlas, player);
 const audio = new SoundEngine();
+const chat = new Chat({ sim, playerId: PLAYER_ID, input });
 if (save) {
+  if (Number.isFinite(save.dayTime)) sim.dayTime = save.dayTime;
+  if (Number.isFinite(save.player.gravity)) player.gravity = save.player.gravity;
   input.yaw = save.player.yaw ?? 0;
   input.pitch = save.player.pitch ?? 0;
   input.slot = save.player.slot ?? 0;
 }
 
+input.handlers.onOpenChat = (prefix) => chat.open(prefix);
 input.handlers.onToggleDebug = () => (hud.showDebug = !hud.showDebug);
 input.handlers.onToggleMode = () => {
   sim.setMode(PLAYER_ID, player.mode === 'creative' ? 'survival' : 'creative');
@@ -48,6 +53,7 @@ input.handlers.onToggleBob = () => {
 };
 input.handlers.onActiveChange = (active, mode) => {
   hud.setPaused(!active);
+  if (!active) chat.close();
   hud.setHint(mode === 'drag' ? 'Mouse capture unavailable: drag to look around, click to break, Esc to pause' : '');
   if (!active) saveNow();
 };
@@ -105,10 +111,11 @@ function frame(now) {
   const cam = renderer.camera.position;
   audio.setListener(cam.x, cam.y, cam.z, view.yaw);
   audio.setUnderwater(player.eyeInWater);
+  chat.update();
   hud.update(dt, { sim, renderer, audio, loading: !sim.areaReady(player) || renderer.stats().meshes < 9 });
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 // Handy for debugging from the browser console.
-window.game = { sim, player, renderer, input, hud, audio };
+window.game = { sim, player, renderer, input, hud, audio, chat };

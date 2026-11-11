@@ -30,9 +30,10 @@ export function writeSave(sim, player, view) {
       version: VERSION,
       savedAt: Date.now(),
       edits: sim.world.exportEdits(),
+      dayTime: sim.dayTime,
       player: {
         x: player.x, y: player.y, z: player.z,
-        yaw: view.yaw, pitch: view.pitch, slot: player.slot, mode: player.mode,
+        yaw: view.yaw, pitch: view.pitch, slot: player.slot, mode: player.mode, gravity: player.gravity,
       },
     };
     localStorage.setItem(key(sim.world.seed), JSON.stringify(data));

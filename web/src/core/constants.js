@@ -41,7 +41,6 @@ export const PHYS = Object.freeze({
   // Water (simplified from LivingEntity.travelInFluid)
   waterAccel: 0.02,
   waterDrag: 0.8,
-  waterSink: 0.005, // gravity / 16
   waterSwimUp: 0.04, // MC jumpInLiquid
   waterClimbOut: 0.3,
 });

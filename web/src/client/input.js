@@ -29,7 +29,8 @@ export class InputController {
     this.mode = 'off'; // 'off' | 'locked' | 'drag'
     this.lastUnlock = -Infinity;
     this.press = null; // left-button state in drag mode
-    this.handlers = {}; // onToggleDebug, onToggleMode, onToggleMute, onToggleBob, onActiveChange(active, mode)
+    this.typing = false; // command line open: game input paused
+    this.handlers = {}; // onToggleDebug, onToggleMode, onToggleMute, onToggleBob, onOpenChat(prefix), onActiveChange(active, mode)
 
     canvas.addEventListener('click', () => {
       if (!this.active) this.start();
@@ -123,6 +124,13 @@ export class InputController {
     this.handlers.onActiveChange?.(this.active, mode);
   }
 
+  /** Pause game input while the command line has focus. */
+  setTyping(typing) {
+    this.typing = typing;
+    this.release();
+    this.latched = { attack: false, use: false, forward: false, jump: false };
+  }
+
   release() {
     this.keys.clear();
     this.buttons.clear();
@@ -138,6 +146,7 @@ export class InputController {
   }
 
   onMouseMove(e) {
+    if (this.typing) return;
     if (this.mode === 'locked') {
       this.turn(e.movementX, e.movementY, SENSITIVITY);
     } else if (this.mode === 'drag' && this.press) {
@@ -157,7 +166,7 @@ export class InputController {
   }
 
   onMouseDown(e) {
-    if (!this.active || e.target !== this.canvas) return;
+    if (!this.active || this.typing || e.target !== this.canvas) return;
     if (e.button === 2) {
       this.buttons.add(2);
       this.latched.use = true;
@@ -193,7 +202,12 @@ export class InputController {
   // ---- keyboard -----------------------------------------------------------------
 
   onKeyDown(e) {
-    if (!this.active) return;
+    if (!this.active || this.typing) return;
+    if ((e.code === 'KeyT' || e.code === 'Slash') && !e.repeat) {
+      e.preventDefault(); // don't type the opening key into the field
+      this.handlers.onOpenChat?.(e.code === 'Slash' ? '/' : '');
+      return;
+    }
     if (e.code === 'Escape' && this.mode === 'drag') {
       this.stop();
       return;
