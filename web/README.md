@@ -29,7 +29,7 @@ right mouse place (or eat food), 1–9 / wheel hotbar, E inventory, Q / Ctrl+Q d
 G creative/survival breaking, M sound, B view bobbing, F3 debug, Esc pause.
 T or / opens the command line: `/help`, `/gamemode <survival|creative>`, `/tp <x y z>` (`~` relative),
 `/time set <day|noon|night|midnight|ticks>`, `/time add|query`, `/gravity [value|reset]`,
-`/attribute @s minecraft:gravity base set|get|reset`, `/kill`, `/summon <mob> [x y z]`.
+`/attribute @s minecraft:gravity base set|get|reset`, `/kill`, `/summon <mob> [x y z]`, `/weather clear|rain [duration]`.
 If the browser refuses mouse capture, the game still starts: drag to look, click to break.
 
 Broken blocks drop items (survival, right tool) that you collect by walking over them; placing uses them up.

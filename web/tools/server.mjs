@@ -72,6 +72,7 @@ export async function startServer({ port = 8080, lan = false, seed = 12345, fres
       saved = JSON.parse(readFileSync(savePath, 'utf8'));
       if (Array.isArray(saved.edits)) sim.world.importEdits(saved.edits);
       if (Number.isFinite(saved.dayTime)) sim.dayTime = saved.dayTime;
+      if (saved.weather && Number.isFinite(saved.weather.rainLevel)) Object.assign(sim.weather, saved.weather);
       saved.players ??= {};
       log(`Loaded ${savePath} (${saved.edits?.length ?? 0} edits, ${Object.keys(saved.players).length} players)`);
     } catch (err) {
@@ -83,7 +84,7 @@ export async function startServer({ port = 8080, lan = false, seed = 12345, fres
 
   async function save() {
     for (const p of sim.players.values()) saved.players[p.name] = pick(p, SAVED_FIELDS);
-    const data = { version: 1, seed, dayTime: sim.dayTime, edits: sim.world.exportEdits(), players: saved.players };
+    const data = { version: 1, seed, dayTime: sim.dayTime, weather: sim.weather, edits: sim.world.exportEdits(), players: saved.players };
     await mkdir(saveDir, { recursive: true });
     const tmp = `${savePath}.tmp`;
     await writeFile(tmp, JSON.stringify(data));
@@ -200,6 +201,7 @@ export async function startServer({ port = 8080, lan = false, seed = 12345, fres
       const p = c.player;
       c.conn.send(JSON.stringify({
         type: 'state', tick: sim.tick, dayTime: sim.dayTime, players, items, mobs, projectiles,
+        weather: { raining: sim.weather.raining, rainLevel: sim.weather.rainLevel },
         you: pick(p, PRIVATE_FIELDS),
         events: events.filter((e) => (e.type !== 'teleport' && e.type !== 'knockback') || e.playerId === id),
       }));

@@ -15,6 +15,8 @@ import { PlayerModel, ROVER_PALETTES } from './playerModel.js';
 import { HandRenderer } from './hand.js';
 import { SkyRenderer } from './sky.js';
 import { MobRenderer } from './mobs.js';
+import { RainRenderer } from './rain.js';
+import { rainyLightFactor, rainySky, rainyFog } from '../core/weather.js';
 import { blockDef } from '../core/blocks.js';
 import { swingProgress } from '../core/player.js';
 
@@ -78,6 +80,7 @@ export class WorldRenderer {
     this.hand = new HandRenderer(this.atlas, map, this.icons);
     this.sky = new SkyRenderer(this.scene);
     this.mobRenderer = new MobRenderer(this.scene);
+    this.rain = new RainRenderer(this.scene, this.world);
     this.playerModels = new Map(); // player id → PlayerModel
     this.cameraMode = 0; // index into CAMERA_MODES (F5 cycles)
     // Lights only affect the Lambert-shaded player models; blocks bake their shading.
@@ -327,7 +330,8 @@ export class WorldRenderer {
     }
 
     // Day/night: dim sky-lit blocks and fade the sky (core/daytime.js).
-    const light = skyLightFactor(this.sim.dayTime);
+    const rainLevel = this.sim.weather?.rainLevel ?? 0;
+    const light = rainyLightFactor(skyLightFactor(this.sim.dayTime), rainLevel);
     if (light !== this.light) {
       this.light = light;
       for (const m of Object.values(this.materials)) m.color.setScalar(light);
@@ -345,7 +349,13 @@ export class WorldRenderer {
     const sunDir = sunDirection(this.sim.dayTime);
     const glow = Math.max(0, 1 - Math.abs(sunDir.y) / 0.35);
     const fogColor = this.fogNow ?? (this.fogNow = new THREE.Color());
-    fogColor.copy(horizon).lerp(DUSK_GLOW, 0.25 * glow);
+    fogColor.copy(horizon).lerp(DUSK_GLOW, 0.25 * glow * (1 - rainLevel));
+    if (rainLevel > 0) {
+      // WeatherAttributes.RAIN: sky blends to grey, fog darkens.
+      rainySky(skyNow, rainLevel);
+      rainySky(horizon, rainLevel);
+      rainyFog(fogColor, rainLevel);
+    }
 
     // Underwater fog.
     const fog = this.scene.fog;
@@ -358,7 +368,8 @@ export class WorldRenderer {
     }
 
     this.rebuildDirty(x, z);
-    this.sky.update(this.camera, this.sim.dayTime, !p.eyeInWater, { zenith: skyNow, horizon, glow: glow * 0.85, sunDir });
+    this.sky.update(this.camera, this.sim.dayTime, !p.eyeInWater, { zenith: skyNow, horizon, glow: glow * 0.85 * (1 - rainLevel * 0.8), sunDir, rain: rainLevel });
+    this.rain.update(this.camera.position, rainLevel, dt, !p.eyeInWater);
 
     // Highlight follows the camera every frame; the tick uses the same ray.
     const d = lookVector(view.yaw, view.pitch);

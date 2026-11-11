@@ -17,6 +17,7 @@ import { applyClientMove } from './serverMove.js';
 import { spawnAnimalsInChunk, tickMob, mobStats } from './mobs.js';
 import { thinkHostile, tickProjectiles, tickHostileSpawning, playerAttack } from './hostiles.js';
 import { swingArm } from './player.js';
+import { createWeather, tickWeather } from './weather.js';
 
 export class Simulation {
   constructor({ seed = 12345, generator, loadRadius = 6, chunksPerTick = 2 } = {}) {
@@ -31,6 +32,7 @@ export class Simulation {
     this.items = new Map(); // dropped item entities by id (itemEntity.js)
     this.mobs = new Map(); // animals and hostiles by id (mobs.js / hostiles.js); simulated only where authoritative
     this.projectiles = new Map(); // arrows (hostiles.js)
+    this.weather = createWeather(this.world.rng); // weather.js
     this.world.on((e) => this.events.push(e));
   }
 
@@ -180,6 +182,7 @@ export class Simulation {
   step() {
     this.tick++;
     this.dayTime++;
+    tickWeather(this.weather, this.world.rng);
     let budget = this.chunksPerTick;
     for (const p of this.players.values()) budget -= this.loadAround(p, 1, Infinity);
     for (const p of this.players.values()) {

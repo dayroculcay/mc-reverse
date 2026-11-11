@@ -70,6 +70,26 @@ export class SoundEngine {
     } catch { /* ignore */ }
   }
 
+  /** Looping rain hiss (original: filtered noise); muffled under a roof. */
+  setRain(level, covered) {
+    if (!this.ctx) return;
+    if (!this.rainGain) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      this.rainFilter = this.ctx.createBiquadFilter();
+      this.rainFilter.type = 'lowpass';
+      this.rainFilter.frequency.value = 1400;
+      this.rainGain = this.ctx.createGain();
+      this.rainGain.gain.value = 0;
+      src.connect(this.rainFilter).connect(this.rainGain).connect(this.master);
+      src.start();
+    }
+    const t = this.ctx.currentTime;
+    this.rainGain.gain.setTargetAtTime(level * (covered ? 0.05 : 0.14), t, 0.3);
+    this.rainFilter.frequency.setTargetAtTime(covered ? 420 : 1400, t, 0.3);
+  }
+
   setUnderwater(under) {
     if (!this.ctx || this.underwater === under) return;
     this.underwater = under;
