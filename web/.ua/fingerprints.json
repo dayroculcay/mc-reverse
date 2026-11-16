@@ -1,0 +1,5393 @@
+{
+  "version": "1.0.0",
+  "gitCommitHash": "3033d704128a0ceb04a53fe52a81e1e2622b7b3e",
+  "generatedAt": "2026-11-16T16:04:31.780Z",
+  "files": {
+    "README.md": {
+      "filePath": "README.md",
+      "contentHash": "829c50fb50178b4488a47118a574934a07941a55e1e9488ae12244890680e771",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 62,
+      "hasStructuralAnalysis": false
+    },
+    "index.html": {
+      "filePath": "index.html",
+      "contentHash": "b09e5a7e002bbbccfdfc1a7a16da507f2ef9fac0dea3d35af9df92f88375ae3a",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 152,
+      "hasStructuralAnalysis": false
+    },
+    "package.json": {
+      "filePath": "package.json",
+      "contentHash": "51df712adbdc1414485263bfe9fee2a928228c78f922491a920ee8d083a16cfd",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 14,
+      "hasStructuralAnalysis": false
+    },
+    "src/client/audio.js": {
+      "filePath": "src/client/audio.js",
+      "contentHash": "4505f15612bdf57c2fb58f60ac12e04779cb1ad23e8d1c8cd76ca1f91815ea29",
+      "functions": [],
+      "classes": [
+        {
+          "name": "SoundEngine",
+          "methods": [
+            "constructor",
+            "unlock",
+            "setMuted",
+            "setRain",
+            "setUnderwater",
+            "setListener",
+            "spatial",
+            "play",
+            "playTone",
+            "playPickup",
+            "handleEvents"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 280
+        }
+      ],
+      "imports": [
+        {
+          "source": "../core/blocks.js",
+          "specifiers": [
+            "blockDef"
+          ]
+        }
+      ],
+      "exports": [
+        "SoundEngine"
+      ],
+      "totalLines": 316,
+      "hasStructuralAnalysis": true
+    },
+    "src/client/chat.js": {
+      "filePath": "src/client/chat.js",
+      "contentHash": "9fa65f557b4d260f3e675a53a4d4c01fd0faa4aa7fe7d981cc3993524161dada",
+      "functions": [],
+      "classes": [
+        {
+          "name": "Chat",
+          "methods": [
+            "constructor",
+            "open",
+            "close",
+            "submit",
+            "browseHistory",
+            "log",
+            "render",
+            "update"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 108
+        }
+      ],
+      "imports": [],
+      "exports": [
+        "Chat"
+      ],
+      "totalLines": 119,
+      "hasStructuralAnalysis": true
+    },
+    "src/client/hud.js": {
+      "filePath": "src/client/hud.js",
+      "contentHash": "0fc890dde4e08e4aa4e9f5dd63b61871efda4c0882c1e132d29347aa8b55ba13",
+      "functions": [
+        {
+          "name": "itemLabel",
+          "params": [
+            "name"
+          ],
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [
+        {
+          "name": "Hud",
+          "methods": [
+            "constructor",
+            "makeBar",
+            "fillBar",
+            "renderStatus",
+            "renderHotbar",
+            "setPaused",
+            "toast",
+            "setHint",
+            "update"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 166
+        }
+      ],
+      "imports": [
+        {
+          "source": "../core/blocks.js",
+          "specifiers": [
+            "blockDef"
+          ]
+        },
+        {
+          "source": "../core/chunk.js",
+          "specifiers": [
+            "toChunkCoord",
+            "toLocal"
+          ]
+        },
+        {
+          "source": "../core/inventory.js",
+          "specifiers": [
+            "HOTBAR_SIZE"
+          ]
+        },
+        {
+          "source": "../render/textures.js",
+          "specifiers": [
+            "drawStatusIcons"
+          ]
+        },
+        {
+          "source": "../core/health.js",
+          "specifiers": [
+            "HEALTH",
+            "FOOD"
+          ]
+        },
+        {
+          "source": "../core/daytime.js",
+          "specifiers": [
+            "timeOfDay",
+            "moonPhase",
+            "MOON_PHASES"
+          ]
+        }
+      ],
+      "exports": [
+        "Hud"
+      ],
+      "totalLines": 177,
+      "hasStructuralAnalysis": true
+    },
+    "src/client/input.js": {
+      "filePath": "src/client/input.js",
+      "contentHash": "b013454be270d4b31f2db93bc11d1d3e535a80ab92fc8857d2713a50c507005a",
+      "functions": [],
+      "classes": [
+        {
+          "name": "InputController",
+          "methods": [
+            "constructor",
+            "active",
+            "locked",
+            "start",
+            "openMenu",
+            "closeMenu",
+            "onPointerLockChange",
+            "onLockFailed",
+            "stop",
+            "setMode",
+            "setTyping",
+            "release",
+            "turn",
+            "onMouseMove",
+            "onMouseDown",
+            "onMouseUp",
+            "onKeyDown",
+            "sample"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 290
+        }
+      ],
+      "imports": [],
+      "exports": [
+        "InputController"
+      ],
+      "totalLines": 310,
+      "hasStructuralAnalysis": true
+    },
+    "src/client/inventoryScreen.js": {
+      "filePath": "src/client/inventoryScreen.js",
+      "contentHash": "97766bfd56abef0f8e8a5c1f21c309d9ea154c72a815bacaed25523d21c17696",
+      "functions": [
+        {
+          "name": "label",
+          "params": [
+            "name"
+          ],
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [
+        {
+          "name": "InventoryScreen",
+          "methods": [
+            "constructor",
+            "act",
+            "iconEl",
+            "player",
+            "open",
+            "close",
+            "swapHovered",
+            "onMouseDown",
+            "onMouseMove",
+            "fill",
+            "render"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 149
+        }
+      ],
+      "imports": [
+        {
+          "source": "../core/items.js",
+          "specifiers": [
+            "ITEMS"
+          ]
+        },
+        {
+          "source": "../core/inventory.js",
+          "specifiers": [
+            "HOTBAR_SIZE",
+            "INVENTORY_SIZE"
+          ]
+        }
+      ],
+      "exports": [
+        "InventoryScreen"
+      ],
+      "totalLines": 158,
+      "hasStructuralAnalysis": true
+    },
+    "src/client/net.js": {
+      "filePath": "src/client/net.js",
+      "contentHash": "c0297bc0de3f0dcda252b76f0ecb9b68d7e0ddba077d33cec492ce706c213f42",
+      "functions": [
+        {
+          "name": "connect",
+          "params": [
+            "url",
+            "name"
+          ],
+          "exported": true,
+          "lineCount": 32
+        }
+      ],
+      "classes": [
+        {
+          "name": "RemoteSim",
+          "methods": [
+            "constructor",
+            "self",
+            "send",
+            "upsertRemote",
+            "onMessage",
+            "applyState",
+            "step",
+            "drainEvents",
+            "runCommand",
+            "sendChat",
+            "inventoryAction",
+            "respawn",
+            "setMode",
+            "kill"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 214
+        }
+      ],
+      "imports": [
+        {
+          "source": "../core/simulation.js",
+          "specifiers": [
+            "Simulation"
+          ]
+        },
+        {
+          "source": "../core/player.js",
+          "specifiers": [
+            "createPlayer",
+            "emptyInput",
+            "stepPlayer"
+          ]
+        },
+        {
+          "source": "../core/inventoryActions.js",
+          "specifiers": [
+            "applyInventoryAction"
+          ]
+        }
+      ],
+      "exports": [
+        "PROTOCOL_VERSION",
+        "connect",
+        "RemoteSim"
+      ],
+      "totalLines": 270,
+      "hasStructuralAnalysis": true
+    },
+    "src/client/save.js": {
+      "filePath": "src/client/save.js",
+      "contentHash": "a12e22dde0b34e4a848903881ba6f055c8b972729686116f0c73935a949d6b47",
+      "functions": [
+        {
+          "name": "key",
+          "params": [
+            "seed"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "loadSave",
+          "params": [
+            "seed"
+          ],
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "clearSave",
+          "params": [
+            "seed"
+          ],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "writeSave",
+          "params": [
+            "sim",
+            "player",
+            "view"
+          ],
+          "exported": true,
+          "lineCount": 20
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "loadSave",
+        "clearSave",
+        "writeSave"
+      ],
+      "totalLines": 47,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/blocks.js": {
+      "filePath": "src/core/blocks.js",
+      "contentHash": "98a727c7ca582f32f3231d35f2dc27e217b0b93c5d39dfe470bce14660ee4179",
+      "functions": [
+        {
+          "name": "def",
+          "params": [
+            "name",
+            "props"
+          ],
+          "exported": false,
+          "lineCount": 19
+        },
+        {
+          "name": "plant",
+          "params": [
+            "props"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "blockDef",
+          "params": [
+            "id"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "blockByName",
+          "params": [
+            "name"
+          ],
+          "exported": true,
+          "lineCount": 1
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "AIR",
+        "STONE",
+        "GRASS",
+        "DIRT",
+        "COBBLESTONE",
+        "PLANKS",
+        "BEDROCK",
+        "SAND",
+        "GRAVEL",
+        "WATER",
+        "LOG",
+        "LEAVES",
+        "COAL_ORE",
+        "IRON_ORE",
+        "SNOW",
+        "GLASS",
+        "ICE",
+        "TALL_GRASS",
+        "DANDELION",
+        "POPPY",
+        "CORNFLOWER",
+        "SANDSTONE",
+        "BLOCKS",
+        "blockDef",
+        "blockByName"
+      ],
+      "totalLines": 61,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/chunk.js": {
+      "filePath": "src/core/chunk.js",
+      "contentHash": "990706a5dc3585d0aa6d9078ad77e8417d43f5e221e563e972ad9aac15911e74",
+      "functions": [
+        {
+          "name": "chunkKey",
+          "params": [
+            "cx",
+            "cz"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "toChunkCoord",
+          "params": [
+            "v"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "toLocal",
+          "params": [
+            "v"
+          ],
+          "exported": true,
+          "lineCount": 1
+        }
+      ],
+      "classes": [
+        {
+          "name": "Chunk",
+          "methods": [
+            "constructor",
+            "index",
+            "get",
+            "set"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 23
+        }
+      ],
+      "imports": [
+        {
+          "source": "./constants.js",
+          "specifiers": [
+            "CHUNK_SIZE",
+            "WORLD_HEIGHT"
+          ]
+        },
+        {
+          "source": "./blocks.js",
+          "specifiers": [
+            "AIR"
+          ]
+        }
+      ],
+      "exports": [
+        "Chunk",
+        "chunkKey",
+        "toChunkCoord",
+        "toLocal"
+      ],
+      "totalLines": 32,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/commands.js": {
+      "filePath": "src/core/commands.js",
+      "contentHash": "89f03a021f8f5177f897ea0d53b02a58cbc49c32d18a7dfd484d38ae601baa90",
+      "functions": [
+        {
+          "name": "ok",
+          "params": [
+            "message"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "fail",
+          "params": [
+            "message"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "parseCoordinate",
+          "params": [
+            "token",
+            "current",
+            "center"
+          ],
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "parseTime",
+          "params": [
+            "token"
+          ],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "resolveTarget",
+          "params": [
+            "sim",
+            "self",
+            "token"
+          ],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "runCommand",
+          "params": [
+            "sim",
+            "p",
+            "line"
+          ],
+          "exported": true,
+          "lineCount": 8
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./constants.js",
+          "specifiers": [
+            "PHYS"
+          ]
+        },
+        {
+          "source": "./daytime.js",
+          "specifiers": [
+            "DAY_LENGTH",
+            "TIME_MARKERS",
+            "timeOfDay"
+          ]
+        },
+        {
+          "source": "./mobs.js",
+          "specifiers": [
+            "createMob",
+            "ANIMALS",
+            "HOSTILES"
+          ]
+        },
+        {
+          "source": "./weather.js",
+          "specifiers": [
+            "setWeather"
+          ]
+        }
+      ],
+      "exports": [
+        "parseCoordinate",
+        "parseTime",
+        "runCommand",
+        "COMMAND_NAMES"
+      ],
+      "totalLines": 247,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/constants.js": {
+      "filePath": "src/core/constants.js",
+      "contentHash": "3c6bdedb03f3c9f671805aae37e89a4495dbc21db6f2bcd85db1a0cc09ae9ca3",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "TICKS_PER_SECOND",
+        "TICK_MS",
+        "CHUNK_SIZE",
+        "WORLD_HEIGHT",
+        "SEA_LEVEL",
+        "CELL_XZ",
+        "CELL_Y",
+        "PHYS",
+        "REACH",
+        "BREAK_COOLDOWN_TICKS",
+        "PLACE_REPEAT_TICKS",
+        "BLOCK_HIT_EVENT_INTERVAL",
+        "SPRINT_WINDOW",
+        "SWING_DURATION",
+        "FLY_TOGGLE_WINDOW",
+        "VOID_Y"
+      ],
+      "totalLines": 63,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/daytime.js": {
+      "filePath": "src/core/daytime.js",
+      "contentHash": "adeafbb39a2dbb387809dfbb5566f15c3da9bb52afcc43ba3d5d0966ff4d4eec",
+      "functions": [
+        {
+          "name": "sampleTrack",
+          "params": [
+            "keys",
+            "time"
+          ],
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "skyLightFactor",
+          "params": [
+            "time"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "skyColorFactor",
+          "params": [
+            "time"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "timeOfDay",
+          "params": [
+            "time"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "cubicBezier",
+          "params": [
+            "x1",
+            "y1",
+            "x2",
+            "y2"
+          ],
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "sunAngle",
+          "params": [
+            "time"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "sunDirection",
+          "params": [
+            "time"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "starBrightness",
+          "params": [
+            "time"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "moonPhase",
+          "params": [
+            "time"
+          ],
+          "exported": true,
+          "lineCount": 1
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "DAY_LENGTH",
+        "TIME_MARKERS",
+        "skyLightFactor",
+        "skyColorFactor",
+        "timeOfDay",
+        "skyAngleEase",
+        "sunAngle",
+        "sunDirection",
+        "starBrightness",
+        "MOON_PHASES",
+        "moonPhase"
+      ],
+      "totalLines": 90,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/health.js": {
+      "filePath": "src/core/health.js",
+      "contentHash": "4b0331d4b49eabb46e123a79e0f65c80fa64b00f6de66829ecc660e7a80c7267",
+      "functions": [
+        {
+          "name": "healthState",
+          "params": [],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "vulnerable",
+          "params": [
+            "p"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "hurt",
+          "params": [
+            "p",
+            "amount",
+            "cause",
+            "events"
+          ],
+          "exported": true,
+          "lineCount": 17
+        },
+        {
+          "name": "fallDamage",
+          "params": [
+            "fallDistance"
+          ],
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "addExhaustion",
+          "params": [
+            "p",
+            "amount"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "heal",
+          "params": [
+            "p",
+            "amount"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "tickFood",
+          "params": [
+            "p",
+            "events"
+          ],
+          "exported": false,
+          "lineCount": 29
+        },
+        {
+          "name": "finishEating",
+          "params": [
+            "p",
+            "events"
+          ],
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "canEatHeld",
+          "params": [
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "tickHealth",
+          "params": [
+            "p",
+            "input",
+            "tickEvents",
+            "events",
+            "items",
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 35
+        },
+        {
+          "name": "die",
+          "params": [
+            "p",
+            "events",
+            "items"
+          ],
+          "exported": true,
+          "lineCount": 22
+        },
+        {
+          "name": "respawnPlayer",
+          "params": [
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 9
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./items.js",
+          "specifiers": [
+            "itemDef"
+          ]
+        },
+        {
+          "source": "./itemEntity.js",
+          "specifiers": [
+            "createItemEntity"
+          ]
+        },
+        {
+          "source": "./inventory.js",
+          "specifiers": [
+            "INVENTORY_SIZE"
+          ]
+        }
+      ],
+      "exports": [
+        "HEALTH",
+        "FOOD",
+        "DEATH_DROP_PICKUP_DELAY",
+        "healthState",
+        "hurt",
+        "fallDamage",
+        "addExhaustion",
+        "canEatHeld",
+        "tickHealth",
+        "die",
+        "respawnPlayer"
+      ],
+      "totalLines": 213,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/hostiles.js": {
+      "filePath": "src/core/hostiles.js",
+      "contentHash": "5bea08a5577228a52124224a53a8182cf24225c8de8fc9e58116710d162142e3",
+      "functions": [
+        {
+          "name": "isDay",
+          "params": [
+            "time"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "skyExposed",
+          "params": [
+            "world",
+            "x",
+            "y",
+            "z"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "darkEnoughToSpawn",
+          "params": [
+            "world",
+            "x",
+            "y",
+            "z",
+            "time",
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "pickType",
+          "params": [
+            "rng"
+          ],
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "trySpawnHostile",
+          "params": [
+            "sim",
+            "p",
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 18
+        },
+        {
+          "name": "knockbackPlayer",
+          "params": [
+            "sim",
+            "p",
+            "dx",
+            "dz",
+            "strength"
+          ],
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "nearestTarget",
+          "params": [
+            "sim",
+            "m",
+            "range"
+          ],
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "lineOfSight",
+          "params": [
+            "world",
+            "ax",
+            "ay",
+            "az",
+            "bx",
+            "by",
+            "bz"
+          ],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "hurtMob",
+          "params": [
+            "sim",
+            "m",
+            "amount",
+            "fromX",
+            "fromZ",
+            "cause"
+          ],
+          "exported": true,
+          "lineCount": 18
+        },
+        {
+          "name": "playerAttack",
+          "params": [
+            "sim",
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 24
+        },
+        {
+          "name": "explode",
+          "params": [
+            "sim",
+            "x",
+            "y",
+            "z",
+            "radius",
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 36
+        },
+        {
+          "name": "spawnArrow",
+          "params": [
+            "sim",
+            "m",
+            "target",
+            "rng"
+          ],
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "tickProjectiles",
+          "params": [
+            "sim"
+          ],
+          "exported": true,
+          "lineCount": 37
+        },
+        {
+          "name": "thinkHostile",
+          "params": [
+            "sim",
+            "m",
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 72
+        },
+        {
+          "name": "tickHostileSpawning",
+          "params": [
+            "sim",
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./constants.js",
+          "specifiers": [
+            "CHUNK_SIZE",
+            "WORLD_HEIGHT",
+            "REACH"
+          ]
+        },
+        {
+          "source": "./blocks.js",
+          "specifiers": [
+            "blockDef",
+            "AIR",
+            "WATER",
+            "BEDROCK"
+          ]
+        },
+        {
+          "source": "./loot.js",
+          "specifiers": [
+            "blockDrops"
+          ]
+        },
+        {
+          "source": "./mobs.js",
+          "specifiers": [
+            "createMob",
+            "mobStats",
+            "mobBox"
+          ]
+        },
+        {
+          "source": "./daytime.js",
+          "specifiers": [
+            "skyLightFactor"
+          ]
+        },
+        {
+          "source": "./health.js",
+          "specifiers": [
+            "hurt"
+          ]
+        },
+        {
+          "source": "./player.js",
+          "specifiers": [
+            "eyeHeight",
+            "lookVector",
+            "playerAABB"
+          ]
+        },
+        {
+          "source": "./raycast.js",
+          "specifiers": [
+            "raycast"
+          ]
+        },
+        {
+          "source": "./itemEntity.js",
+          "specifiers": [
+            "popResource"
+          ]
+        },
+        {
+          "source": "./items.js",
+          "specifiers": [
+            "itemDef"
+          ]
+        },
+        {
+          "source": "./interaction.js",
+          "specifiers": [
+            "popUnsupportedPlant"
+          ]
+        }
+      ],
+      "exports": [
+        "SPAWN",
+        "MELEE_COOLDOWN",
+        "ARROW",
+        "ATTACK_DAMAGE",
+        "ENTITY_REACH",
+        "skyExposed",
+        "darkEnoughToSpawn",
+        "trySpawnHostile",
+        "knockbackPlayer",
+        "hurtMob",
+        "playerAttack",
+        "explode",
+        "tickProjectiles",
+        "thinkHostile",
+        "tickHostileSpawning",
+        "CHUNK_SIZE"
+      ],
+      "totalLines": 338,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/index.js": {
+      "filePath": "src/core/index.js",
+      "contentHash": "090c59760be9b56b19a76f4fe3555047e1edd960d0d80e2ae5424a4341f3b419",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "blockDrops",
+        "applyInventoryAction",
+        "throwStack",
+        "applyClientMove",
+        "MOVE_CHECK",
+        "Chunk",
+        "chunkKey",
+        "toChunkCoord",
+        "toLocal",
+        "World",
+        "TerrainGenerator",
+        "FlatGenerator",
+        "raycast",
+        "Simulation",
+        "runCommand",
+        "parseCoordinate",
+        "parseTime"
+      ],
+      "totalLines": 19,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/interaction.js": {
+      "filePath": "src/core/interaction.js",
+      "contentHash": "c3338bb22f85633f93c9c5d7406c8133e7da066cad4c7e7e6be4230ef01aca0b",
+      "functions": [
+        {
+          "name": "heldItemName",
+          "params": [
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "heldItem",
+          "params": [
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "hasCorrectToolForDrops",
+          "params": [
+            "p",
+            "blockId"
+          ],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "destroyProgressPerTick",
+          "params": [
+            "p",
+            "blockId"
+          ],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "targetBlock",
+          "params": [
+            "world",
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "resetMining",
+          "params": [
+            "p"
+          ],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "breakBlock",
+          "params": [
+            "world",
+            "p",
+            "hit",
+            "events"
+          ],
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "popUnsupportedPlant",
+          "params": [
+            "world",
+            "x",
+            "y",
+            "z",
+            "p",
+            "events"
+          ],
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "canPlantSurvive",
+          "params": [
+            "world",
+            "x",
+            "y",
+            "z"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "startMining",
+          "params": [
+            "world",
+            "p",
+            "hit",
+            "events"
+          ],
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "continueMining",
+          "params": [
+            "world",
+            "p",
+            "hit",
+            "events"
+          ],
+          "exported": false,
+          "lineCount": 25
+        },
+        {
+          "name": "tryPlace",
+          "params": [
+            "world",
+            "p",
+            "hit",
+            "players",
+            "events"
+          ],
+          "exported": true,
+          "lineCount": 25
+        },
+        {
+          "name": "updateInteraction",
+          "params": [
+            "world",
+            "p",
+            "input",
+            "prevInput",
+            "players",
+            "events"
+          ],
+          "exported": true,
+          "lineCount": 28
+        },
+        {
+          "name": "crackStage",
+          "params": [
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./constants.js",
+          "specifiers": [
+            "REACH",
+            "BREAK_COOLDOWN_TICKS",
+            "PLACE_REPEAT_TICKS",
+            "BLOCK_HIT_EVENT_INTERVAL",
+            "WORLD_HEIGHT"
+          ]
+        },
+        {
+          "source": "./blocks.js",
+          "specifiers": [
+            "blockDef",
+            "AIR",
+            "GRASS",
+            "DIRT"
+          ]
+        },
+        {
+          "source": "./items.js",
+          "specifiers": [
+            "itemDef"
+          ]
+        },
+        {
+          "source": "./inventory.js",
+          "specifiers": [
+            "removeFromSlot"
+          ]
+        },
+        {
+          "source": "./loot.js",
+          "specifiers": [
+            "blockDrops"
+          ]
+        },
+        {
+          "source": "./health.js",
+          "specifiers": [
+            "canEatHeld"
+          ]
+        },
+        {
+          "source": "./raycast.js",
+          "specifiers": [
+            "raycast"
+          ]
+        },
+        {
+          "source": "./player.js",
+          "specifiers": [
+            "eyeHeight",
+            "lookVector",
+            "playerAABB",
+            "swingArm"
+          ]
+        }
+      ],
+      "exports": [
+        "heldItemName",
+        "heldItem",
+        "hasCorrectToolForDrops",
+        "destroyProgressPerTick",
+        "targetBlock",
+        "popUnsupportedPlant",
+        "canPlantSurvive",
+        "tryPlace",
+        "updateInteraction",
+        "crackStage"
+      ],
+      "totalLines": 188,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/inventory.js": {
+      "filePath": "src/core/inventory.js",
+      "contentHash": "526218dbe3fc67c96ce5a111f46b173079261cc175831b8aa618ab1c82fcb595",
+      "functions": [
+        {
+          "name": "createInventory",
+          "params": [],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "hasSpaceFor",
+          "params": [
+            "slot",
+            "item"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "addItem",
+          "params": [
+            "slots",
+            "item",
+            "count"
+          ],
+          "exported": true,
+          "lineCount": 18
+        },
+        {
+          "name": "removeFromSlot",
+          "params": [
+            "slots",
+            "i"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "countItem",
+          "params": [
+            "slots",
+            "item"
+          ],
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./items.js",
+          "specifiers": [
+            "maxStack"
+          ]
+        }
+      ],
+      "exports": [
+        "INVENTORY_SIZE",
+        "HOTBAR_SIZE",
+        "createInventory",
+        "addItem",
+        "removeFromSlot",
+        "countItem"
+      ],
+      "totalLines": 56,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/inventoryActions.js": {
+      "filePath": "src/core/inventoryActions.js",
+      "contentHash": "c08f45eb2be6494092b64fc04123ad7ee5bd0d8e8471401c4da73dd5e3f0dcb4",
+      "functions": [
+        {
+          "name": "clickSlot",
+          "params": [
+            "p",
+            "i",
+            "button"
+          ],
+          "exported": false,
+          "lineCount": 31
+        },
+        {
+          "name": "moveStack",
+          "params": [
+            "p",
+            "i",
+            "from",
+            "to"
+          ],
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "quickMove",
+          "params": [
+            "p",
+            "i"
+          ],
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "swapWithHotbar",
+          "params": [
+            "p",
+            "i",
+            "h"
+          ],
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "throwStack",
+          "params": [
+            "p",
+            "stack",
+            "items",
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "applyInventoryAction",
+          "params": [
+            "p",
+            "a",
+            "items",
+            "rng",
+            "events"
+          ],
+          "exported": true,
+          "lineCount": 53
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./items.js",
+          "specifiers": [
+            "ITEMS",
+            "maxStack"
+          ]
+        },
+        {
+          "source": "./inventory.js",
+          "specifiers": [
+            "addItem",
+            "HOTBAR_SIZE",
+            "INVENTORY_SIZE"
+          ]
+        },
+        {
+          "source": "./itemEntity.js",
+          "specifiers": [
+            "createItemEntity"
+          ]
+        },
+        {
+          "source": "./player.js",
+          "specifiers": [
+            "eyeHeight",
+            "lookVector"
+          ]
+        }
+      ],
+      "exports": [
+        "THROW",
+        "throwStack",
+        "applyInventoryAction"
+      ],
+      "totalLines": 164,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/itemEntity.js": {
+      "filePath": "src/core/itemEntity.js",
+      "contentHash": "46f0d8e393adddf8afde3cf828805e088b5a4ce5b30d85aeef909e6517df2a1a",
+      "functions": [
+        {
+          "name": "createItemEntity",
+          "params": [],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "popResource",
+          "params": [
+            "bx",
+            "by",
+            "bz",
+            "item",
+            "count",
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "itemBox",
+          "params": [
+            "e"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "overlap",
+          "params": [
+            "a",
+            "b"
+          ],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "tickItem",
+          "params": [
+            "world",
+            "e"
+          ],
+          "exported": true,
+          "lineCount": 39
+        },
+        {
+          "name": "mergeItems",
+          "params": [
+            "items",
+            "tick"
+          ],
+          "exported": true,
+          "lineCount": 24
+        },
+        {
+          "name": "pickUpItems",
+          "params": [
+            "items",
+            "p",
+            "events"
+          ],
+          "exported": true,
+          "lineCount": 16
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./blocks.js",
+          "specifiers": [
+            "WATER",
+            "blockDef"
+          ]
+        },
+        {
+          "source": "./items.js",
+          "specifiers": [
+            "maxStack"
+          ]
+        },
+        {
+          "source": "./inventory.js",
+          "specifiers": [
+            "addItem"
+          ]
+        },
+        {
+          "source": "./player.js",
+          "specifiers": [
+            "collideBox",
+            "playerAABB",
+            "boxIsFree"
+          ]
+        }
+      ],
+      "exports": [
+        "ITEM",
+        "createItemEntity",
+        "popResource",
+        "itemBox",
+        "tickItem",
+        "mergeItems",
+        "pickUpItems"
+      ],
+      "totalLines": 144,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/items.js": {
+      "filePath": "src/core/items.js",
+      "contentHash": "44ec03ad32edc3a3b4c9b94747c49cb397e7ee787b407500ac2fb53e624fbf6a",
+      "functions": [
+        {
+          "name": "block",
+          "params": [
+            "id"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "tool",
+          "params": [
+            "toolType"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "material",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "itemDef",
+          "params": [
+            "name"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "maxStack",
+          "params": [
+            "name"
+          ],
+          "exported": true,
+          "lineCount": 1
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./blocks.js",
+          "specifiers": [
+            "* as B"
+          ]
+        }
+      ],
+      "exports": [
+        "ITEMS",
+        "BLOCK_ITEM",
+        "DEFAULT_HOTBAR",
+        "itemDef",
+        "maxStack"
+      ],
+      "totalLines": 54,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/loot.js": {
+      "filePath": "src/core/loot.js",
+      "contentHash": "64c0be408af2d3a6f47e65fd113025963fc5496f17239578b8d2086bb2172d45",
+      "functions": [
+        {
+          "name": "one",
+          "params": [
+            "item"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "blockDrops",
+          "params": [
+            "blockId"
+          ],
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./blocks.js",
+          "specifiers": [
+            "* as B"
+          ]
+        }
+      ],
+      "exports": [
+        "blockDrops"
+      ],
+      "totalLines": 39,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/mobs.js": {
+      "filePath": "src/core/mobs.js",
+      "contentHash": "77272bc93e110839223a8426a0c6787e20c39174abaf34b4df3a78cd665ec552",
+      "functions": [
+        {
+          "name": "mobStats",
+          "params": [
+            "type"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "pickAnimalType",
+          "params": [
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "createMob",
+          "params": [
+            "type",
+            "x",
+            "y",
+            "z",
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "createPig",
+          "params": [
+            "x",
+            "y",
+            "z",
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "mobBox",
+          "params": [
+            "m"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "box",
+          "params": [
+            "m"
+          ],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "solid",
+          "params": [
+            "world",
+            "x",
+            "y",
+            "z"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "standY",
+          "params": [
+            "world",
+            "x",
+            "z",
+            "y0",
+            "range"
+          ],
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "spawnAnimalsInChunk",
+          "params": [
+            "world",
+            "chunk",
+            "rng",
+            "mobs"
+          ],
+          "exported": true,
+          "lineCount": 17
+        },
+        {
+          "name": "pickStrollTarget",
+          "params": [
+            "world",
+            "m",
+            "rng"
+          ],
+          "exported": false,
+          "lineCount": 14
+        },
+        {
+          "name": "unsafeAhead",
+          "params": [
+            "world",
+            "x",
+            "y",
+            "z"
+          ],
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "tickMob",
+          "params": [
+            "world",
+            "m",
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 63
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./constants.js",
+          "specifiers": [
+            "PHYS",
+            "CHUNK_SIZE",
+            "WORLD_HEIGHT"
+          ]
+        },
+        {
+          "source": "./blocks.js",
+          "specifiers": [
+            "blockDef",
+            "GRASS",
+            "WATER",
+            "AIR"
+          ]
+        },
+        {
+          "source": "./player.js",
+          "specifiers": [
+            "collideBox",
+            "boxIsFree"
+          ]
+        }
+      ],
+      "exports": [
+        "ANIMALS",
+        "HOSTILES",
+        "mobStats",
+        "PIG",
+        "pickAnimalType",
+        "createMob",
+        "createPig",
+        "mobBox",
+        "spawnAnimalsInChunk",
+        "spawnPigsInChunk",
+        "tickMob"
+      ],
+      "totalLines": 193,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/noise.js": {
+      "filePath": "src/core/noise.js",
+      "contentHash": "b44db7982d5335399b3097639662c6224c4acd60108f9d2af60fe7ed0ed364af",
+      "functions": [
+        {
+          "name": "hashString",
+          "params": [
+            "str"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "mix32",
+          "params": [
+            "a",
+            "b"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "deriveSeed",
+          "params": [
+            "worldSeed",
+            "name"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "hash3",
+          "params": [
+            "seed",
+            "x",
+            "y",
+            "z"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "makeRng",
+          "params": [
+            "seed"
+          ],
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "fade",
+          "params": [
+            "t"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "lerp",
+          "params": [
+            "a",
+            "b",
+            "t"
+          ],
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [
+        {
+          "name": "Perlin",
+          "methods": [
+            "constructor",
+            "grad",
+            "sample"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 46
+        },
+        {
+          "name": "Fbm",
+          "methods": [
+            "constructor",
+            "sample",
+            "sample2"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 26
+        }
+      ],
+      "imports": [],
+      "exports": [
+        "hashString",
+        "mix32",
+        "deriveSeed",
+        "hash3",
+        "makeRng",
+        "Perlin",
+        "Fbm"
+      ],
+      "totalLines": 137,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/player.js": {
+      "filePath": "src/core/player.js",
+      "contentHash": "00fc3bc82fb0600ae952fb750dbc891f692cba4e63f32c43459628e2bc73c7ba",
+      "functions": [
+        {
+          "name": "emptyInput",
+          "params": [],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "createPlayer",
+          "params": [
+            "id"
+          ],
+          "exported": true,
+          "lineCount": 47
+        },
+        {
+          "name": "playerHeight",
+          "params": [
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "eyeHeight",
+          "params": [
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "playerAABB",
+          "params": [
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "lookVector",
+          "params": [
+            "yaw",
+            "pitch"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "collectBoxes",
+          "params": [
+            "world",
+            "minX",
+            "minY",
+            "minZ",
+            "maxX",
+            "maxY",
+            "maxZ"
+          ],
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "boxesAround",
+          "params": [
+            "world",
+            "box",
+            "dx",
+            "dy",
+            "dz"
+          ],
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "overlaps1D",
+          "params": [
+            "aMin",
+            "aMax",
+            "bMin",
+            "bMax"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "overlapsOn",
+          "params": [
+            "a",
+            "b",
+            "axis"
+          ],
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "clipAxis",
+          "params": [
+            "axis",
+            "box",
+            "boxes",
+            "d"
+          ],
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "shift",
+          "params": [
+            "box",
+            "axis",
+            "d"
+          ],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "boxIsFree",
+          "params": [
+            "world",
+            "box"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "canFallAtLeast",
+          "params": [
+            "world",
+            "p",
+            "dx",
+            "dz",
+            "dist"
+          ],
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "backOffFromEdge",
+          "params": [
+            "world",
+            "p",
+            "dx",
+            "dz"
+          ],
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "collideBox",
+          "params": [
+            "world",
+            "box",
+            "dx",
+            "dy",
+            "dz"
+          ],
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "moveWithCollision",
+          "params": [
+            "world",
+            "p",
+            "dx",
+            "dy",
+            "dz",
+            "events"
+          ],
+          "exported": true,
+          "lineCount": 37
+        },
+        {
+          "name": "blockBelow",
+          "params": [
+            "world",
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "touchingWater",
+          "params": [
+            "world",
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "moveRelative",
+          "params": [
+            "p",
+            "strafe",
+            "forward",
+            "accel"
+          ],
+          "exported": false,
+          "lineCount": 14
+        },
+        {
+          "name": "stepPlayer",
+          "params": [
+            "world",
+            "p",
+            "input"
+          ],
+          "exported": true,
+          "lineCount": 111
+        },
+        {
+          "name": "swingArm",
+          "params": [
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "tickSwing",
+          "params": [
+            "p"
+          ],
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "swingProgress",
+          "params": [
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "updateWalkAnimation",
+          "params": [
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "jumpFromGround",
+          "params": [
+            "world",
+            "p",
+            "events"
+          ],
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "travelFlying",
+          "params": [
+            "world",
+            "p",
+            "strafe",
+            "forward",
+            "events"
+          ],
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "travelInAir",
+          "params": [
+            "world",
+            "p",
+            "strafe",
+            "forward",
+            "events"
+          ],
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "travelInWater",
+          "params": [
+            "world",
+            "p",
+            "strafe",
+            "forward",
+            "events"
+          ],
+          "exported": false,
+          "lineCount": 14
+        },
+        {
+          "name": "respawn",
+          "params": [
+            "p"
+          ],
+          "exported": true,
+          "lineCount": 7
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./constants.js",
+          "specifiers": [
+            "PHYS",
+            "VOID_Y",
+            "SPRINT_WINDOW",
+            "FLY_TOGGLE_WINDOW",
+            "SWING_DURATION"
+          ]
+        },
+        {
+          "source": "./blocks.js",
+          "specifiers": [
+            "blockDef",
+            "WATER"
+          ]
+        },
+        {
+          "source": "./items.js",
+          "specifiers": [
+            "DEFAULT_HOTBAR"
+          ]
+        },
+        {
+          "source": "./inventory.js",
+          "specifiers": [
+            "createInventory",
+            "HOTBAR_SIZE"
+          ]
+        },
+        {
+          "source": "./health.js",
+          "specifiers": [
+            "healthState",
+            "FOOD"
+          ]
+        }
+      ],
+      "exports": [
+        "emptyInput",
+        "createPlayer",
+        "playerHeight",
+        "eyeHeight",
+        "playerAABB",
+        "lookVector",
+        "boxIsFree",
+        "collideBox",
+        "moveWithCollision",
+        "blockBelow",
+        "touchingWater",
+        "stepPlayer",
+        "swingArm",
+        "swingProgress",
+        "updateWalkAnimation",
+        "respawn"
+      ],
+      "totalLines": 497,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/raycast.js": {
+      "filePath": "src/core/raycast.js",
+      "contentHash": "9672b86d7380fd2fa85aca57f4ffc4a7deba686e12ff92100ba1703b11a4d743",
+      "functions": [
+        {
+          "name": "raycast",
+          "params": [
+            "world",
+            "ox",
+            "oy",
+            "oz",
+            "dx",
+            "dy",
+            "dz",
+            "maxDist"
+          ],
+          "exported": true,
+          "lineCount": 31
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./blocks.js",
+          "specifiers": [
+            "blockDef"
+          ]
+        }
+      ],
+      "exports": [
+        "raycast"
+      ],
+      "totalLines": 43,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/serverMove.js": {
+      "filePath": "src/core/serverMove.js",
+      "contentHash": "1a9556411275e0880541e9f2be5c5ee1a722a09286d53d5f60d412709d1c25ef",
+      "functions": [
+        {
+          "name": "finite",
+          "params": [
+            "...v"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "applyClientMove",
+          "params": [
+            "world",
+            "p",
+            "msg",
+            "events"
+          ],
+          "exported": true,
+          "lineCount": 62
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./player.js",
+          "specifiers": [
+            "blockBelow",
+            "boxIsFree",
+            "collideBox",
+            "playerAABB",
+            "touchingWater",
+            "updateWalkAnimation"
+          ]
+        }
+      ],
+      "exports": [
+        "MOVE_CHECK",
+        "applyClientMove"
+      ],
+      "totalLines": 84,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/simulation.js": {
+      "filePath": "src/core/simulation.js",
+      "contentHash": "429d58ebafa55622670292681069b77cefa8fe16534eb7f99fcc9b0e57ff1fce",
+      "functions": [],
+      "classes": [
+        {
+          "name": "Simulation",
+          "methods": [
+            "constructor",
+            "findSpawn",
+            "addPlayer",
+            "removePlayer",
+            "runCommand",
+            "inventoryAction",
+            "respawn",
+            "teleportPlayer",
+            "queueClientTick",
+            "kill",
+            "setMode",
+            "setInput",
+            "loadAround",
+            "unloadFar",
+            "areaReady",
+            "step",
+            "interact",
+            "stepRemotePlayer",
+            "spawnItem",
+            "drainEvents",
+            "snapshot"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 270
+        }
+      ],
+      "imports": [
+        {
+          "source": "./constants.js",
+          "specifiers": [
+            "SEA_LEVEL"
+          ]
+        },
+        {
+          "source": "./world.js",
+          "specifiers": [
+            "World"
+          ]
+        },
+        {
+          "source": "./player.js",
+          "specifiers": [
+            "createPlayer",
+            "emptyInput",
+            "stepPlayer"
+          ]
+        },
+        {
+          "source": "./interaction.js",
+          "specifiers": [
+            "updateInteraction"
+          ]
+        },
+        {
+          "source": "./chunk.js",
+          "specifiers": [
+            "toChunkCoord"
+          ]
+        },
+        {
+          "source": "./blocks.js",
+          "specifiers": [
+            "GRASS",
+            "SAND"
+          ]
+        },
+        {
+          "source": "./daytime.js",
+          "specifiers": [
+            "TIME_MARKERS"
+          ]
+        },
+        {
+          "source": "./commands.js",
+          "specifiers": [
+            "runCommand"
+          ]
+        },
+        {
+          "source": "./itemEntity.js",
+          "specifiers": [
+            "popResource",
+            "tickItem",
+            "mergeItems",
+            "pickUpItems"
+          ]
+        },
+        {
+          "source": "./health.js",
+          "specifiers": [
+            "tickHealth",
+            "respawnPlayer",
+            "die"
+          ]
+        },
+        {
+          "source": "./inventoryActions.js",
+          "specifiers": [
+            "applyInventoryAction"
+          ]
+        },
+        {
+          "source": "./serverMove.js",
+          "specifiers": [
+            "applyClientMove"
+          ]
+        },
+        {
+          "source": "./mobs.js",
+          "specifiers": [
+            "spawnAnimalsInChunk",
+            "tickMob",
+            "mobStats"
+          ]
+        },
+        {
+          "source": "./hostiles.js",
+          "specifiers": [
+            "thinkHostile",
+            "tickProjectiles",
+            "tickHostileSpawning",
+            "playerAttack"
+          ]
+        },
+        {
+          "source": "./player.js",
+          "specifiers": [
+            "swingArm"
+          ]
+        },
+        {
+          "source": "./weather.js",
+          "specifiers": [
+            "createWeather",
+            "tickWeather"
+          ]
+        }
+      ],
+      "exports": [
+        "Simulation"
+      ],
+      "totalLines": 293,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/terrain.js": {
+      "filePath": "src/core/terrain.js",
+      "contentHash": "bc7f6ce63a641766f55c39378e22ba699d204978138aa573f0fa3a4f9ae781ae",
+      "functions": [
+        {
+          "name": "clamp",
+          "params": [
+            "v",
+            "lo",
+            "hi"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "lerp",
+          "params": [
+            "a",
+            "b",
+            "t"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "smoothstep",
+          "params": [
+            "a",
+            "b",
+            "v"
+          ],
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "spline",
+          "params": [
+            "points",
+            "v"
+          ],
+          "exported": false,
+          "lineCount": 12
+        }
+      ],
+      "classes": [
+        {
+          "name": "TerrainGenerator",
+          "methods": [
+            "constructor",
+            "columnParams",
+            "cornerDensity",
+            "cornerColumn",
+            "columnDensity",
+            "surfaceLayers",
+            "columnBlocks",
+            "columnTop",
+            "placeOres",
+            "treeChance",
+            "planTree",
+            "drawTree",
+            "placeTrees",
+            "placePlants",
+            "wellCandidate",
+            "placeWell",
+            "generateChunk"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 309
+        },
+        {
+          "name": "FlatGenerator",
+          "methods": [
+            "constructor",
+            "generateChunk",
+            "columnTop"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 21
+        }
+      ],
+      "imports": [
+        {
+          "source": "./constants.js",
+          "specifiers": [
+            "CHUNK_SIZE",
+            "WORLD_HEIGHT",
+            "SEA_LEVEL",
+            "CELL_XZ",
+            "CELL_Y"
+          ]
+        },
+        {
+          "source": "./noise.js",
+          "specifiers": [
+            "Fbm",
+            "deriveSeed",
+            "hash3",
+            "makeRng",
+            "mix32"
+          ]
+        },
+        {
+          "source": "./blocks.js",
+          "specifiers": [
+            "* as B"
+          ]
+        },
+        {
+          "source": "./chunk.js",
+          "specifiers": [
+            "Chunk"
+          ]
+        }
+      ],
+      "exports": [
+        "TerrainGenerator",
+        "FlatGenerator"
+      ],
+      "totalLines": 387,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/weather.js": {
+      "filePath": "src/core/weather.js",
+      "contentHash": "c9f28a5527e496010f30789f831c387fb39547f8ebfde1c4bd27937e21e24d27",
+      "functions": [
+        {
+          "name": "sample",
+          "params": [
+            "rng"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "createWeather",
+          "params": [
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "tickWeather",
+          "params": [
+            "w",
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "setWeather",
+          "params": [
+            "w",
+            "kind",
+            "duration",
+            "rng"
+          ],
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "rainyLightFactor",
+          "params": [
+            "factor",
+            "rainLevel"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "rainySky",
+          "params": [
+            "c",
+            "rainLevel"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "rainyFog",
+          "params": [
+            "c",
+            "rainLevel"
+          ],
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "RAIN_DELAY",
+        "RAIN_DURATION",
+        "RAIN_RAMP",
+        "createWeather",
+        "tickWeather",
+        "setWeather",
+        "rainyLightFactor",
+        "rainySky",
+        "rainyFog"
+      ],
+      "totalLines": 57,
+      "hasStructuralAnalysis": true
+    },
+    "src/core/world.js": {
+      "filePath": "src/core/world.js",
+      "contentHash": "5ea1ddd9097ba25f7c1214690e10d0958e83799aaf01700041abcb7e84ad81e3",
+      "functions": [
+        {
+          "name": "blockExists",
+          "params": [
+            "id"
+          ],
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [
+        {
+          "name": "World",
+          "methods": [
+            "constructor",
+            "on",
+            "emit",
+            "getChunk",
+            "isChunkLoaded",
+            "loadChunk",
+            "unloadChunk",
+            "getBlock",
+            "isLoadedAt",
+            "setBlock",
+            "importEdits",
+            "exportEdits"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 112
+        }
+      ],
+      "imports": [
+        {
+          "source": "./constants.js",
+          "specifiers": [
+            "CHUNK_SIZE",
+            "WORLD_HEIGHT"
+          ]
+        },
+        {
+          "source": "./blocks.js",
+          "specifiers": [
+            "AIR",
+            "BLOCKS"
+          ]
+        },
+        {
+          "source": "./chunk.js",
+          "specifiers": [
+            "Chunk",
+            "chunkKey",
+            "toChunkCoord",
+            "toLocal"
+          ]
+        },
+        {
+          "source": "./terrain.js",
+          "specifiers": [
+            "TerrainGenerator"
+          ]
+        },
+        {
+          "source": "./noise.js",
+          "specifiers": [
+            "makeRng",
+            "deriveSeed"
+          ]
+        }
+      ],
+      "exports": [
+        "World"
+      ],
+      "totalLines": 126,
+      "hasStructuralAnalysis": true
+    },
+    "src/main.js": {
+      "filePath": "src/main.js",
+      "contentHash": "bfb9b7138f42ec0c5b412335610baa1fd9d2a3b2d068afdecd7567bc99056a30",
+      "functions": [
+        {
+          "name": "validInventory",
+          "params": [
+            "inv"
+          ],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "suggestedName",
+          "params": [],
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "askForName",
+          "params": [],
+          "exported": false,
+          "lineCount": 30
+        },
+        {
+          "name": "updateNetStatus",
+          "params": [],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "saveNow",
+          "params": [],
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "onSimEvents",
+          "params": [
+            "fn"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "frame",
+          "params": [
+            "now"
+          ],
+          "exported": false,
+          "lineCount": 29
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./core/simulation.js",
+          "specifiers": [
+            "Simulation"
+          ]
+        },
+        {
+          "source": "./core/constants.js",
+          "specifiers": [
+            "TICK_MS"
+          ]
+        },
+        {
+          "source": "./render/renderer.js",
+          "specifiers": [
+            "WorldRenderer"
+          ]
+        },
+        {
+          "source": "./client/input.js",
+          "specifiers": [
+            "InputController"
+          ]
+        },
+        {
+          "source": "./client/hud.js",
+          "specifiers": [
+            "Hud"
+          ]
+        },
+        {
+          "source": "./client/audio.js",
+          "specifiers": [
+            "SoundEngine"
+          ]
+        },
+        {
+          "source": "./client/save.js",
+          "specifiers": [
+            "loadSave",
+            "writeSave",
+            "clearSave"
+          ]
+        },
+        {
+          "source": "./client/chat.js",
+          "specifiers": [
+            "Chat"
+          ]
+        },
+        {
+          "source": "./client/inventoryScreen.js",
+          "specifiers": [
+            "InventoryScreen"
+          ]
+        },
+        {
+          "source": "./core/inventory.js",
+          "specifiers": [
+            "INVENTORY_SIZE"
+          ]
+        },
+        {
+          "source": "./core/items.js",
+          "specifiers": [
+            "itemDef"
+          ]
+        },
+        {
+          "source": "./client/net.js",
+          "specifiers": [
+            "connect",
+            "RemoteSim"
+          ]
+        },
+        {
+          "source": "./core/hostiles.js",
+          "specifiers": [
+            "skyExposed"
+          ]
+        }
+      ],
+      "exports": [
+        "onSimEvents"
+      ],
+      "totalLines": 236,
+      "hasStructuralAnalysis": true
+    },
+    "src/render/clouds.js": {
+      "filePath": "src/render/clouds.js",
+      "contentHash": "a012ce23814fe750f2aa4331587186d83eb56009574d7bf0448d16948df2f0f2",
+      "functions": [
+        {
+          "name": "cloudCanvas",
+          "params": [],
+          "exported": false,
+          "lineCount": 19
+        }
+      ],
+      "classes": [
+        {
+          "name": "CloudRenderer",
+          "methods": [
+            "constructor",
+            "update"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 37
+        }
+      ],
+      "imports": [
+        {
+          "source": "three",
+          "specifiers": [
+            "* as THREE"
+          ]
+        },
+        {
+          "source": "../core/noise.js",
+          "specifiers": [
+            "Fbm",
+            "hashString"
+          ]
+        }
+      ],
+      "exports": [
+        "CLOUD_HEIGHT",
+        "CLOUD_DRIFT",
+        "CloudRenderer"
+      ],
+      "totalLines": 70,
+      "hasStructuralAnalysis": true
+    },
+    "src/render/hand.js": {
+      "filePath": "src/render/hand.js",
+      "contentHash": "69d090e709d02e18c2415a5cd51c02633042a036c8442cb778805143b8870fe3",
+      "functions": [],
+      "classes": [
+        {
+          "name": "HandRenderer",
+          "methods": [
+            "constructor",
+            "setAspect",
+            "build",
+            "update"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 106
+        }
+      ],
+      "imports": [
+        {
+          "source": "three",
+          "specifiers": [
+            "* as THREE"
+          ]
+        },
+        {
+          "source": "../core/items.js",
+          "specifiers": [
+            "itemDef"
+          ]
+        },
+        {
+          "source": "../core/blocks.js",
+          "specifiers": [
+            "blockDef"
+          ]
+        },
+        {
+          "source": "../core/player.js",
+          "specifiers": [
+            "swingProgress"
+          ]
+        },
+        {
+          "source": "./textures.js",
+          "specifiers": [
+            "BLOCK_FACES"
+          ]
+        },
+        {
+          "source": "./playerModel.js",
+          "specifiers": [
+            "ROVER_COLORS"
+          ]
+        }
+      ],
+      "exports": [
+        "HandRenderer"
+      ],
+      "totalLines": 120,
+      "hasStructuralAnalysis": true
+    },
+    "src/render/icons.js": {
+      "filePath": "src/render/icons.js",
+      "contentHash": "ba7fcabc24cccf31a0be074085c36010f39eea974f2474e8ff5460c8e63fa9cf",
+      "functions": [
+        {
+          "name": "cubeIcon",
+          "params": [
+            "atlas",
+            "blockName"
+          ],
+          "exported": false,
+          "lineCount": 23
+        }
+      ],
+      "classes": [
+        {
+          "name": "Icons",
+          "methods": [
+            "constructor",
+            "get"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 24
+        }
+      ],
+      "imports": [
+        {
+          "source": "../core/items.js",
+          "specifiers": [
+            "itemDef"
+          ]
+        },
+        {
+          "source": "../core/blocks.js",
+          "specifiers": [
+            "blockDef"
+          ]
+        },
+        {
+          "source": "./textures.js",
+          "specifiers": [
+            "BLOCK_FACES",
+            "drawToolIcon",
+            "drawMaterialIcon"
+          ]
+        }
+      ],
+      "exports": [
+        "Icons"
+      ],
+      "totalLines": 55,
+      "hasStructuralAnalysis": true
+    },
+    "src/render/itemEntities.js": {
+      "filePath": "src/render/itemEntities.js",
+      "contentHash": "d9b27362bd5aeb2caaf836964ecf8364eaae3ad8708b55d851ea4e12906ca14b",
+      "functions": [
+        {
+          "name": "renderedAmount",
+          "params": [
+            "count"
+          ],
+          "exported": true,
+          "lineCount": 6
+        }
+      ],
+      "classes": [
+        {
+          "name": "ItemEntityRenderer",
+          "methods": [
+            "constructor",
+            "cubeGeometry",
+            "flatMaterial",
+            "build",
+            "setLight",
+            "update"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 101
+        }
+      ],
+      "imports": [
+        {
+          "source": "three",
+          "specifiers": [
+            "* as THREE"
+          ]
+        },
+        {
+          "source": "../core/items.js",
+          "specifiers": [
+            "itemDef"
+          ]
+        },
+        {
+          "source": "../core/blocks.js",
+          "specifiers": [
+            "blockDef"
+          ]
+        },
+        {
+          "source": "./textures.js",
+          "specifiers": [
+            "BLOCK_FACES"
+          ]
+        }
+      ],
+      "exports": [
+        "renderedAmount",
+        "ItemEntityRenderer"
+      ],
+      "totalLines": 122,
+      "hasStructuralAnalysis": true
+    },
+    "src/render/mesher.js": {
+      "filePath": "src/render/mesher.js",
+      "contentHash": "43715f158356ada8cb98d59a0463b6b459da9f39338b45306c7e1fb38367e0d8",
+      "functions": [
+        {
+          "name": "crossQuads",
+          "params": [
+            "buf",
+            "x",
+            "y",
+            "z",
+            "uv",
+            "light",
+            "wx",
+            "wz"
+          ],
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "gatherBlocks",
+          "params": [
+            "world",
+            "chunk"
+          ],
+          "exported": false,
+          "lineCount": 16
+        },
+        {
+          "name": "meshChunk",
+          "params": [
+            "world",
+            "chunk",
+            "atlas"
+          ],
+          "exported": true,
+          "lineCount": 76
+        }
+      ],
+      "classes": [
+        {
+          "name": "Buffers",
+          "methods": [
+            "constructor",
+            "quad",
+            "build"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 26
+        }
+      ],
+      "imports": [
+        {
+          "source": "../core/constants.js",
+          "specifiers": [
+            "CHUNK_SIZE",
+            "WORLD_HEIGHT"
+          ]
+        },
+        {
+          "source": "../core/blocks.js",
+          "specifiers": [
+            "BLOCKS",
+            "AIR",
+            "WATER",
+            "LEAVES"
+          ]
+        },
+        {
+          "source": "./textures.js",
+          "specifiers": [
+            "BLOCK_FACES"
+          ]
+        }
+      ],
+      "exports": [
+        "meshChunk"
+      ],
+      "totalLines": 177,
+      "hasStructuralAnalysis": true
+    },
+    "src/render/mobs.js": {
+      "filePath": "src/render/mobs.js",
+      "contentHash": "55a1326bb820f903151e484dc5f9334f3db7c88c472859c7950fc8c906dd90f3",
+      "functions": [
+        {
+          "name": "box",
+          "params": [
+            "w",
+            "h",
+            "d",
+            "color",
+            "mats"
+          ],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "makeLegs",
+          "params": [
+            "root",
+            "mats",
+            "color",
+            "hoofColor",
+            "corners",
+            "legH",
+            "legW"
+          ],
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "biped",
+          "params": [
+            "mats",
+            "c",
+            "d"
+          ],
+          "exported": false,
+          "lineCount": 30
+        },
+        {
+          "name": "poseModel",
+          "params": [
+            "model",
+            "m",
+            "alpha"
+          ],
+          "exported": false,
+          "lineCount": 49
+        }
+      ],
+      "classes": [
+        {
+          "name": "PigModel",
+          "methods": [
+            "constructor",
+            "update"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 56
+        },
+        {
+          "name": "CowModel",
+          "methods": [
+            "constructor"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 26
+        },
+        {
+          "name": "SheepModel",
+          "methods": [
+            "constructor"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 24
+        },
+        {
+          "name": "ChickenModel",
+          "methods": [
+            "constructor"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 42
+        },
+        {
+          "name": "ShamblerModel",
+          "methods": [
+            "constructor"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "ArcherModel",
+          "methods": [
+            "constructor"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 21
+        },
+        {
+          "name": "CrawlerModel",
+          "methods": [
+            "constructor"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 35
+        },
+        {
+          "name": "FuseBeetleModel",
+          "methods": [
+            "constructor"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 35
+        },
+        {
+          "name": "ArrowModel",
+          "methods": [
+            "constructor"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "MobRenderer",
+          "methods": [
+            "constructor",
+            "updateArrows",
+            "update"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 47
+        }
+      ],
+      "imports": [
+        {
+          "source": "three",
+          "specifiers": [
+            "* as THREE"
+          ]
+        }
+      ],
+      "exports": [
+        "MobRenderer"
+      ],
+      "totalLines": 451,
+      "hasStructuralAnalysis": true
+    },
+    "src/render/particles.js": {
+      "filePath": "src/render/particles.js",
+      "contentHash": "e4418d8d1211eda9266be958043427270be70009d522d49ea4e41cc5ec216ba2",
+      "functions": [],
+      "classes": [
+        {
+          "name": "Particles",
+          "methods": [
+            "constructor",
+            "palette",
+            "spawn",
+            "burst",
+            "chips",
+            "update",
+            "handleEvents"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 124
+        }
+      ],
+      "imports": [
+        {
+          "source": "three",
+          "specifiers": [
+            "* as THREE"
+          ]
+        },
+        {
+          "source": "../core/blocks.js",
+          "specifiers": [
+            "blockDef"
+          ]
+        },
+        {
+          "source": "./textures.js",
+          "specifiers": [
+            "BLOCK_FACES",
+            "TILE"
+          ]
+        }
+      ],
+      "exports": [
+        "Particles"
+      ],
+      "totalLines": 134,
+      "hasStructuralAnalysis": true
+    },
+    "src/render/playerModel.js": {
+      "filePath": "src/render/playerModel.js",
+      "contentHash": "d85132b44c804b015e5e55cebcb5fc6d62eb831da6fd1babecbdb0747a88c60f",
+      "functions": [
+        {
+          "name": "box",
+          "params": [
+            "w",
+            "h",
+            "d",
+            "color",
+            "materials"
+          ],
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "limb",
+          "params": [
+            "w",
+            "h",
+            "d",
+            "color",
+            "materials",
+            "endColor",
+            "endLen"
+          ],
+          "exported": false,
+          "lineCount": 9
+        }
+      ],
+      "classes": [
+        {
+          "name": "PlayerModel",
+          "methods": [
+            "constructor",
+            "update",
+            "setName",
+            "dispose"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 117
+        }
+      ],
+      "imports": [
+        {
+          "source": "three",
+          "specifiers": [
+            "* as THREE"
+          ]
+        }
+      ],
+      "exports": [
+        "ROVER_COLORS",
+        "ROVER_PALETTES",
+        "PlayerModel"
+      ],
+      "totalLines": 174,
+      "hasStructuralAnalysis": true
+    },
+    "src/render/rain.js": {
+      "filePath": "src/render/rain.js",
+      "contentHash": "2f126b64fc975aa7a0864fa261e22d31b39f34633697b6ea1ec60e4a301e17ba",
+      "functions": [],
+      "classes": [
+        {
+          "name": "RainRenderer",
+          "methods": [
+            "constructor",
+            "top",
+            "respawn",
+            "update"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 60
+        }
+      ],
+      "imports": [
+        {
+          "source": "three",
+          "specifiers": [
+            "* as THREE"
+          ]
+        },
+        {
+          "source": "../core/blocks.js",
+          "specifiers": [
+            "blockDef",
+            "WATER"
+          ]
+        },
+        {
+          "source": "../core/constants.js",
+          "specifiers": [
+            "WORLD_HEIGHT"
+          ]
+        }
+      ],
+      "exports": [
+        "RainRenderer"
+      ],
+      "totalLines": 73,
+      "hasStructuralAnalysis": true
+    },
+    "src/render/renderer.js": {
+      "filePath": "src/render/renderer.js",
+      "contentHash": "5f094e5acdd24698a9e9ed5cc17149f45eadafd4bb7ad0390ec69871322ae805",
+      "functions": [
+        {
+          "name": "canvasTexture",
+          "params": [
+            "canvas"
+          ],
+          "exported": false,
+          "lineCount": 8
+        }
+      ],
+      "classes": [
+        {
+          "name": "WorldRenderer",
+          "methods": [
+            "constructor",
+            "markDirty",
+            "onWorldEvent",
+            "disposeChunk",
+            "buildChunk",
+            "rebuildDirty",
+            "buildHighlight",
+            "resize",
+            "cycleCamera",
+            "maxZoom",
+            "updatePlayerModels",
+            "render",
+            "stats"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 368
+        }
+      ],
+      "imports": [
+        {
+          "source": "three",
+          "specifiers": [
+            "* as THREE"
+          ]
+        },
+        {
+          "source": "../core/constants.js",
+          "specifiers": [
+            "CHUNK_SIZE",
+            "PHYS",
+            "REACH"
+          ]
+        },
+        {
+          "source": "../core/chunk.js",
+          "specifiers": [
+            "chunkKey",
+            "toChunkCoord"
+          ]
+        },
+        {
+          "source": "../core/player.js",
+          "specifiers": [
+            "eyeHeight",
+            "lookVector"
+          ]
+        },
+        {
+          "source": "../core/raycast.js",
+          "specifiers": [
+            "raycast"
+          ]
+        },
+        {
+          "source": "../core/interaction.js",
+          "specifiers": [
+            "crackStage"
+          ]
+        },
+        {
+          "source": "../core/daytime.js",
+          "specifiers": [
+            "skyLightFactor",
+            "skyColorFactor",
+            "sunDirection"
+          ]
+        },
+        {
+          "source": "./textures.js",
+          "specifiers": [
+            "buildAtlas",
+            "buildCrackCanvases"
+          ]
+        },
+        {
+          "source": "./mesher.js",
+          "specifiers": [
+            "meshChunk"
+          ]
+        },
+        {
+          "source": "./particles.js",
+          "specifiers": [
+            "Particles"
+          ]
+        },
+        {
+          "source": "./icons.js",
+          "specifiers": [
+            "Icons"
+          ]
+        },
+        {
+          "source": "./itemEntities.js",
+          "specifiers": [
+            "ItemEntityRenderer"
+          ]
+        },
+        {
+          "source": "./playerModel.js",
+          "specifiers": [
+            "PlayerModel",
+            "ROVER_PALETTES"
+          ]
+        },
+        {
+          "source": "./hand.js",
+          "specifiers": [
+            "HandRenderer"
+          ]
+        },
+        {
+          "source": "./sky.js",
+          "specifiers": [
+            "SkyRenderer"
+          ]
+        },
+        {
+          "source": "./mobs.js",
+          "specifiers": [
+            "MobRenderer"
+          ]
+        },
+        {
+          "source": "./rain.js",
+          "specifiers": [
+            "RainRenderer"
+          ]
+        },
+        {
+          "source": "./clouds.js",
+          "specifiers": [
+            "CloudRenderer"
+          ]
+        },
+        {
+          "source": "../core/weather.js",
+          "specifiers": [
+            "rainyLightFactor",
+            "rainySky",
+            "rainyFog"
+          ]
+        },
+        {
+          "source": "../core/blocks.js",
+          "specifiers": [
+            "blockDef"
+          ]
+        },
+        {
+          "source": "../core/player.js",
+          "specifiers": [
+            "swingProgress"
+          ]
+        }
+      ],
+      "exports": [
+        "CAMERA_MODES",
+        "WorldRenderer"
+      ],
+      "totalLines": 412,
+      "hasStructuralAnalysis": true
+    },
+    "src/render/sky.js": {
+      "filePath": "src/render/sky.js",
+      "contentHash": "2a99716ccfb7c5b04a0ac55eddbed0a69631a6396eabde57bd6f532bc335a8d5",
+      "functions": [
+        {
+          "name": "canvasTexture",
+          "params": [
+            "canvas"
+          ],
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "drawSun",
+          "params": [],
+          "exported": false,
+          "lineCount": 21
+        },
+        {
+          "name": "drawMoon",
+          "params": [
+            "phase"
+          ],
+          "exported": false,
+          "lineCount": 24
+        }
+      ],
+      "classes": [
+        {
+          "name": "SkyRenderer",
+          "methods": [
+            "constructor",
+            "update"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 93
+        }
+      ],
+      "imports": [
+        {
+          "source": "three",
+          "specifiers": [
+            "* as THREE"
+          ]
+        },
+        {
+          "source": "../core/daytime.js",
+          "specifiers": [
+            "sunAngle",
+            "starBrightness",
+            "moonPhase"
+          ]
+        },
+        {
+          "source": "../core/noise.js",
+          "specifiers": [
+            "makeRng",
+            "hashString"
+          ]
+        }
+      ],
+      "exports": [
+        "SkyRenderer"
+      ],
+      "totalLines": 194,
+      "hasStructuralAnalysis": true
+    },
+    "src/render/textures.js": {
+      "filePath": "src/render/textures.js",
+      "contentHash": "7a7b8f3d551c739fe4da5aef17554a3ed2e9514e9896f684149e116dea679a89",
+      "functions": [
+        {
+          "name": "clampByte",
+          "params": [
+            "v"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "shade",
+          "params": [
+            "f"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "mixc",
+          "params": [
+            "c1",
+            "c2",
+            "t"
+          ],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "speckle",
+          "params": [
+            "rng",
+            "base",
+            "amount"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "blobs",
+          "params": [
+            "p",
+            "rng",
+            "count",
+            "color"
+          ],
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "flower",
+          "params": [
+            "rng",
+            "petal",
+            "centre",
+            "style"
+          ],
+          "exported": false,
+          "lineCount": 20
+        },
+        {
+          "name": "buildAtlas",
+          "params": [],
+          "exported": true,
+          "lineCount": 35
+        },
+        {
+          "name": "buildCrackCanvases",
+          "params": [],
+          "exported": true,
+          "lineCount": 26
+        },
+        {
+          "name": "drawToolIcon",
+          "params": [
+            "type"
+          ],
+          "exported": true,
+          "lineCount": 21
+        },
+        {
+          "name": "drawMaterialIcon",
+          "params": [
+            "name"
+          ],
+          "exported": true,
+          "lineCount": 39
+        },
+        {
+          "name": "drawStatusIcons",
+          "params": [],
+          "exported": true,
+          "lineCount": 51
+        }
+      ],
+      "classes": [
+        {
+          "name": "Pixels",
+          "methods": [
+            "constructor",
+            "set",
+            "get",
+            "fill"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 22
+        }
+      ],
+      "imports": [
+        {
+          "source": "../core/noise.js",
+          "specifiers": [
+            "makeRng",
+            "hashString"
+          ]
+        }
+      ],
+      "exports": [
+        "TILE",
+        "ATLAS_TILES",
+        "BLOCK_FACES",
+        "buildAtlas",
+        "buildCrackCanvases",
+        "drawToolIcon",
+        "drawMaterialIcon",
+        "drawStatusIcons",
+        "mixc"
+      ],
+      "totalLines": 409,
+      "hasStructuralAnalysis": true
+    },
+    "test/animation.test.js": {
+      "filePath": "test/animation.test.js",
+      "contentHash": "362305a8c5d909a8e72970d5a705458a682cef13970dc81f73d9d5f7c03767b9",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "./helpers.js",
+          "specifiers": [
+            "flatSim",
+            "run"
+          ]
+        },
+        {
+          "source": "../src/core/player.js",
+          "specifiers": [
+            "swingProgress"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 42,
+      "hasStructuralAnalysis": true
+    },
+    "test/commands.test.js": {
+      "filePath": "test/commands.test.js",
+      "contentHash": "9d4b7065b1557b61f53b15b0b4465c3ad0676351acfb2638e337e6e437c5c27f",
+      "functions": [
+        {
+          "name": "cmd",
+          "params": [
+            "sim",
+            "line"
+          ],
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "./helpers.js",
+          "specifiers": [
+            "flatSim",
+            "run"
+          ]
+        },
+        {
+          "source": "../src/core/commands.js",
+          "specifiers": [
+            "parseCoordinate",
+            "parseTime"
+          ]
+        },
+        {
+          "source": "../src/core/daytime.js",
+          "specifiers": [
+            "skyLightFactor",
+            "skyColorFactor",
+            "DAY_LENGTH"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 127,
+      "hasStructuralAnalysis": true
+    },
+    "test/flight.test.js": {
+      "filePath": "test/flight.test.js",
+      "contentHash": "f8e1dbd213afd18c8057227e98ec55eaa0252ca0012306429d567838e27bee00",
+      "functions": [
+        {
+          "name": "near",
+          "params": [
+            "a",
+            "b",
+            "tol",
+            "msg"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "doubleTapJump",
+          "params": [
+            "sim",
+            "gap"
+          ],
+          "exported": false,
+          "lineCount": 5
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "./helpers.js",
+          "specifiers": [
+            "flatSim",
+            "run"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 116,
+      "hasStructuralAnalysis": true
+    },
+    "test/health.test.js": {
+      "filePath": "test/health.test.js",
+      "contentHash": "6fc01433db7346222795e71cb707e5078198efaf6b163ffb020e331d91d3e1e9",
+      "functions": [
+        {
+          "name": "dropFrom",
+          "params": [
+            "sim",
+            "p",
+            "height"
+          ],
+          "exported": false,
+          "lineCount": 6
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "./helpers.js",
+          "specifiers": [
+            "flatSim",
+            "run"
+          ]
+        },
+        {
+          "source": "../src/core/health.js",
+          "specifiers": [
+            "fallDamage",
+            "hurt",
+            "HEALTH",
+            "FOOD"
+          ]
+        },
+        {
+          "source": "../src/core/blocks.js",
+          "specifiers": [
+            "WATER"
+          ]
+        },
+        {
+          "source": "../src/core/inventory.js",
+          "specifiers": [
+            "countItem"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 132,
+      "hasStructuralAnalysis": true
+    },
+    "test/helpers.js": {
+      "filePath": "test/helpers.js",
+      "contentHash": "946243146d46b1594b3a1abd2862c9af3416f9746df833f77efe687c5603621c",
+      "functions": [
+        {
+          "name": "flatSim",
+          "params": [],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "run",
+          "params": [
+            "sim",
+            "id",
+            "input",
+            "n"
+          ],
+          "exported": true,
+          "lineCount": 9
+        }
+      ],
+      "classes": [
+        {
+          "name": "EmptyGenerator",
+          "methods": [
+            "generateChunk",
+            "columnTop"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 6
+        }
+      ],
+      "imports": [
+        {
+          "source": "../src/core/simulation.js",
+          "specifiers": [
+            "Simulation"
+          ]
+        },
+        {
+          "source": "../src/core/terrain.js",
+          "specifiers": [
+            "FlatGenerator"
+          ]
+        }
+      ],
+      "exports": [
+        "EmptyGenerator",
+        "flatSim",
+        "run"
+      ],
+      "totalLines": 30,
+      "hasStructuralAnalysis": true
+    },
+    "test/hostiles.test.js": {
+      "filePath": "test/hostiles.test.js",
+      "contentHash": "e5a6ee0866ee2308c2d45cbefad4ddb6b73ccd4f3aa9673b422fef3d2026cda2",
+      "functions": [
+        {
+          "name": "hostSim",
+          "params": [],
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "add",
+          "params": [
+            "sim",
+            "type",
+            "x",
+            "z"
+          ],
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "./helpers.js",
+          "specifiers": [
+            "flatSim",
+            "run"
+          ]
+        },
+        {
+          "source": "../src/core/mobs.js",
+          "specifiers": [
+            "createMob",
+            "HOSTILES"
+          ]
+        },
+        {
+          "source": "../src/core/hostiles.js",
+          "specifiers": [
+            "darkEnoughToSpawn",
+            "explode",
+            "trySpawnHostile"
+          ]
+        },
+        {
+          "source": "../src/core/noise.js",
+          "specifiers": [
+            "makeRng"
+          ]
+        },
+        {
+          "source": "../src/core/blocks.js",
+          "specifiers": [
+            "* as B"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 121,
+      "hasStructuralAnalysis": true
+    },
+    "test/interaction.test.js": {
+      "filePath": "test/interaction.test.js",
+      "contentHash": "235b2786dd02e57785ecfdb9ae73d993260209dcc800d9c2376516a6d097ad93",
+      "functions": [
+        {
+          "name": "ticksToBreak",
+          "params": [
+            "sim",
+            "p",
+            "world",
+            "slot"
+          ],
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "slotOf",
+          "params": [
+            "p",
+            "name"
+          ],
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "./helpers.js",
+          "specifiers": [
+            "flatSim",
+            "run"
+          ]
+        },
+        {
+          "source": "../src/core/blocks.js",
+          "specifiers": [
+            "AIR",
+            "DIRT",
+            "STONE",
+            "GRASS",
+            "BEDROCK",
+            "COBBLESTONE"
+          ]
+        },
+        {
+          "source": "../src/core/interaction.js",
+          "specifiers": [
+            "crackStage"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 110,
+      "hasStructuralAnalysis": true
+    },
+    "test/inventoryActions.test.js": {
+      "filePath": "test/inventoryActions.test.js",
+      "contentHash": "b6ac4cc56a5ea7a86c07c014287a10648d55e163dc4bafa3dd940a05c712ef70",
+      "functions": [
+        {
+          "name": "act",
+          "params": [
+            "sim",
+            "a"
+          ],
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "./helpers.js",
+          "specifiers": [
+            "flatSim",
+            "run"
+          ]
+        },
+        {
+          "source": "../src/core/inventory.js",
+          "specifiers": [
+            "countItem"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 111,
+      "hasStructuralAnalysis": true
+    },
+    "test/items.test.js": {
+      "filePath": "test/items.test.js",
+      "contentHash": "00d3d3024cb099157a49c7c9ccb44f473d4890ee0784cb8411de3f4564531b27",
+      "functions": [
+        {
+          "name": "slotOf",
+          "params": [
+            "p",
+            "name"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "mineBelow",
+          "params": [
+            "sim",
+            "p",
+            "slot"
+          ],
+          "exported": false,
+          "lineCount": 12
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "./helpers.js",
+          "specifiers": [
+            "flatSim",
+            "run"
+          ]
+        },
+        {
+          "source": "../src/core/blocks.js",
+          "specifiers": [
+            "* as B"
+          ]
+        },
+        {
+          "source": "../src/core/loot.js",
+          "specifiers": [
+            "blockDrops"
+          ]
+        },
+        {
+          "source": "../src/core/inventory.js",
+          "specifiers": [
+            "addItem",
+            "createInventory",
+            "countItem",
+            "INVENTORY_SIZE"
+          ]
+        },
+        {
+          "source": "../src/core/itemEntity.js",
+          "specifiers": [
+            "createItemEntity",
+            "tickItem",
+            "mergeItems",
+            "ITEM"
+          ]
+        },
+        {
+          "source": "../src/core/noise.js",
+          "specifiers": [
+            "makeRng"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 163,
+      "hasStructuralAnalysis": true
+    },
+    "test/mobs.test.js": {
+      "filePath": "test/mobs.test.js",
+      "contentHash": "f96b6fa0e1e2f9425462aa613f7d6c62b6b501d25c1a61638e298d8e2f791d6d",
+      "functions": [
+        {
+          "name": "flatWorld",
+          "params": [],
+          "exported": false,
+          "lineCount": 5
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "../src/core/world.js",
+          "specifiers": [
+            "World"
+          ]
+        },
+        {
+          "source": "../src/core/terrain.js",
+          "specifiers": [
+            "FlatGenerator"
+          ]
+        },
+        {
+          "source": "../src/core/mobs.js",
+          "specifiers": [
+            "createPig",
+            "tickMob",
+            "spawnPigsInChunk",
+            "PIG"
+          ]
+        },
+        {
+          "source": "../src/core/noise.js",
+          "specifiers": [
+            "makeRng"
+          ]
+        },
+        {
+          "source": "../src/core/blocks.js",
+          "specifiers": [
+            "* as B"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 75,
+      "hasStructuralAnalysis": true
+    },
+    "test/multiplayer.test.js": {
+      "filePath": "test/multiplayer.test.js",
+      "contentHash": "d3fd3d72200a70affa8e38529f97380c418ad0b15285ecd4e78080c29e0a5628",
+      "functions": [
+        {
+          "name": "sleep",
+          "params": [
+            "ms"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "client",
+          "params": [
+            "port",
+            "name"
+          ],
+          "exported": false,
+          "lineCount": 21
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "node:fs/promises",
+          "specifiers": [
+            "mkdtemp",
+            "rm",
+            "readFile"
+          ]
+        },
+        {
+          "source": "node:os",
+          "specifiers": [
+            "tmpdir"
+          ]
+        },
+        {
+          "source": "node:path",
+          "specifiers": [
+            "join"
+          ]
+        },
+        {
+          "source": "../tools/server.mjs",
+          "specifiers": [
+            "startServer",
+            "PROTOCOL_VERSION"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 177,
+      "hasStructuralAnalysis": true
+    },
+    "test/physics.test.js": {
+      "filePath": "test/physics.test.js",
+      "contentHash": "848882d7f393804cd78692cc14fa6128ba4de39a24d3822f9f55389b68882fdc",
+      "functions": [
+        {
+          "name": "near",
+          "params": [
+            "actual",
+            "expected",
+            "tol",
+            "msg"
+          ],
+          "exported": false,
+          "lineCount": 2
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "./helpers.js",
+          "specifiers": [
+            "flatSim",
+            "run",
+            "EmptyGenerator"
+          ]
+        },
+        {
+          "source": "../src/core/blocks.js",
+          "specifiers": [
+            "STONE",
+            "AIR"
+          ]
+        },
+        {
+          "source": "../src/core/player.js",
+          "specifiers": [
+            "boxIsFree",
+            "playerAABB"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 157,
+      "hasStructuralAnalysis": true
+    },
+    "test/plants.test.js": {
+      "filePath": "test/plants.test.js",
+      "contentHash": "6f248e59f648ff49556c6b9e015b77fa7e80a9e775ded3522cc9436ee8299118",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "../src/core/world.js",
+          "specifiers": [
+            "World"
+          ]
+        },
+        {
+          "source": "../src/core/blocks.js",
+          "specifiers": [
+            "* as B"
+          ]
+        },
+        {
+          "source": "./helpers.js",
+          "specifiers": [
+            "flatSim",
+            "run"
+          ]
+        },
+        {
+          "source": "../src/core/inventory.js",
+          "specifiers": [
+            "countItem"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 89,
+      "hasStructuralAnalysis": true
+    },
+    "test/serverMove.test.js": {
+      "filePath": "test/serverMove.test.js",
+      "contentHash": "7186102ccbbf01a5efaab700547c2f1460491f141ad1dc2241d00cb689612681",
+      "functions": [
+        {
+          "name": "host",
+          "params": [],
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "move",
+          "params": [
+            "p",
+            "extra"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "tick",
+          "params": [
+            "sim",
+            "msgs"
+          ],
+          "exported": false,
+          "lineCount": 5
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "./helpers.js",
+          "specifiers": [
+            "flatSim",
+            "run"
+          ]
+        },
+        {
+          "source": "../src/core/blocks.js",
+          "specifiers": [
+            "STONE",
+            "WATER"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 100,
+      "hasStructuralAnalysis": true
+    },
+    "test/structures.test.js": {
+      "filePath": "test/structures.test.js",
+      "contentHash": "ac26d6e4df3711b435c516a3a805728c252b3925861c809de92163ffde16a762",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "../src/core/terrain.js",
+          "specifiers": [
+            "TerrainGenerator"
+          ]
+        },
+        {
+          "source": "../src/core/chunk.js",
+          "specifiers": [
+            "Chunk"
+          ]
+        },
+        {
+          "source": "../src/core/blocks.js",
+          "specifiers": [
+            "* as B"
+          ]
+        },
+        {
+          "source": "../src/core/world.js",
+          "specifiers": [
+            "World"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 53,
+      "hasStructuralAnalysis": true
+    },
+    "test/weather.test.js": {
+      "filePath": "test/weather.test.js",
+      "contentHash": "5f61efe55a571715a3ceb37a524cd25eb44b47309a59d2a111c5b41f3722bb36",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "../src/core/weather.js",
+          "specifiers": [
+            "createWeather",
+            "tickWeather",
+            "rainyLightFactor",
+            "RAIN_DELAY",
+            "RAIN_DURATION"
+          ]
+        },
+        {
+          "source": "../src/core/noise.js",
+          "specifiers": [
+            "makeRng"
+          ]
+        },
+        {
+          "source": "./helpers.js",
+          "specifiers": [
+            "flatSim",
+            "run"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 42,
+      "hasStructuralAnalysis": true
+    },
+    "test/well-multiplayer.test.js": {
+      "filePath": "test/well-multiplayer.test.js",
+      "contentHash": "fcedc44c984f925711c8b6f2473a759f70932f255f11b6bb1fc4133e5b18d288",
+      "functions": [
+        {
+          "name": "sleep",
+          "params": [
+            "ms"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "join2",
+          "params": [
+            "port",
+            "name"
+          ],
+          "exported": false,
+          "lineCount": 18
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "node:fs/promises",
+          "specifiers": [
+            "mkdtemp",
+            "rm"
+          ]
+        },
+        {
+          "source": "node:os",
+          "specifiers": [
+            "tmpdir"
+          ]
+        },
+        {
+          "source": "node:path",
+          "specifiers": [
+            "join"
+          ]
+        },
+        {
+          "source": "../tools/server.mjs",
+          "specifiers": [
+            "startServer",
+            "PROTOCOL_VERSION"
+          ]
+        },
+        {
+          "source": "../src/core/blocks.js",
+          "specifiers": [
+            "SANDSTONE",
+            "WATER"
+          ]
+        },
+        {
+          "source": "../src/core/world.js",
+          "specifiers": [
+            "World"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 57,
+      "hasStructuralAnalysis": true
+    },
+    "test/world.test.js": {
+      "filePath": "test/world.test.js",
+      "contentHash": "9c4b29b6095f459076c67bc19d50a2d4fc7680d339a44e848df1c62f7a64eff2",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "../src/core/world.js",
+          "specifiers": [
+            "World"
+          ]
+        },
+        {
+          "source": "../src/core/terrain.js",
+          "specifiers": [
+            "FlatGenerator",
+            "TerrainGenerator"
+          ]
+        },
+        {
+          "source": "../src/core/raycast.js",
+          "specifiers": [
+            "raycast"
+          ]
+        },
+        {
+          "source": "../src/core/blocks.js",
+          "specifiers": [
+            "* as B"
+          ]
+        },
+        {
+          "source": "../src/core/noise.js",
+          "specifiers": [
+            "Fbm"
+          ]
+        },
+        {
+          "source": "../src/core/constants.js",
+          "specifiers": [
+            "WORLD_HEIGHT",
+            "SEA_LEVEL"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 136,
+      "hasStructuralAnalysis": true
+    },
+    "tools/preview.mjs": {
+      "filePath": "tools/preview.mjs",
+      "contentHash": "d30f8d2bb3b84c6848f2b7dc6d8454ab56175ba8dca5c6bf54fa8952ee1f0a23",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "../src/core/simulation.js",
+          "specifiers": [
+            "Simulation"
+          ]
+        },
+        {
+          "source": "../src/core/constants.js",
+          "specifiers": [
+            "WORLD_HEIGHT",
+            "SEA_LEVEL"
+          ]
+        },
+        {
+          "source": "../src/core/blocks.js",
+          "specifiers": [
+            "* as B"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 46,
+      "hasStructuralAnalysis": true
+    },
+    "tools/server.mjs": {
+      "filePath": "tools/server.mjs",
+      "contentHash": "146aca7d6b2e7a32869498ccdffb33c5b7ce2d825d376335e8cfcee9dfab9f0b",
+      "functions": [
+        {
+          "name": "pick",
+          "params": [
+            "obj",
+            "keys"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "finite",
+          "params": [
+            "v"
+          ],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "validInventory",
+          "params": [
+            "inv"
+          ],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "parseArgs",
+          "params": [
+            "argv"
+          ],
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "startServer",
+          "params": [],
+          "exported": true,
+          "lineCount": 235
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:http",
+          "specifiers": [
+            "createServer"
+          ]
+        },
+        {
+          "source": "node:fs/promises",
+          "specifiers": [
+            "readFile",
+            "stat",
+            "writeFile",
+            "mkdir",
+            "rename"
+          ]
+        },
+        {
+          "source": "node:fs",
+          "specifiers": [
+            "existsSync",
+            "readFileSync"
+          ]
+        },
+        {
+          "source": "node:path",
+          "specifiers": [
+            "extname",
+            "join",
+            "normalize",
+            "resolve",
+            "sep"
+          ]
+        },
+        {
+          "source": "node:os",
+          "specifiers": [
+            "networkInterfaces"
+          ]
+        },
+        {
+          "source": "node:url",
+          "specifiers": [
+            "fileURLToPath"
+          ]
+        },
+        {
+          "source": "./ws.mjs",
+          "specifiers": [
+            "acceptUpgrade"
+          ]
+        },
+        {
+          "source": "../src/core/simulation.js",
+          "specifiers": [
+            "Simulation"
+          ]
+        },
+        {
+          "source": "../src/core/constants.js",
+          "specifiers": [
+            "TICK_MS"
+          ]
+        },
+        {
+          "source": "../src/core/player.js",
+          "specifiers": [
+            "createPlayer"
+          ]
+        },
+        {
+          "source": "../src/core/inventory.js",
+          "specifiers": [
+            "INVENTORY_SIZE"
+          ]
+        },
+        {
+          "source": "../src/core/items.js",
+          "specifiers": [
+            "itemDef"
+          ]
+        }
+      ],
+      "exports": [
+        "PROTOCOL_VERSION",
+        "startServer"
+      ],
+      "totalLines": 309,
+      "hasStructuralAnalysis": true
+    },
+    "tools/ws.mjs": {
+      "filePath": "tools/ws.mjs",
+      "contentHash": "1a043311731d728aedebe35250d5d8a5f1beaee240d28196aab91cc0664ac579",
+      "functions": [
+        {
+          "name": "acceptUpgrade",
+          "params": [
+            "req",
+            "socket"
+          ],
+          "exported": true,
+          "lineCount": 23
+        }
+      ],
+      "classes": [
+        {
+          "name": "WsConnection",
+          "methods": [
+            "constructor",
+            "finish",
+            "onData",
+            "parseFrame",
+            "onFrame",
+            "fail",
+            "writeFrame",
+            "send",
+            "close"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 113
+        }
+      ],
+      "imports": [
+        {
+          "source": "node:crypto",
+          "specifiers": [
+            "createHash"
+          ]
+        },
+        {
+          "source": "node:events",
+          "specifiers": [
+            "EventEmitter"
+          ]
+        }
+      ],
+      "exports": [
+        "acceptUpgrade",
+        "WsConnection"
+      ],
+      "totalLines": 150,
+      "hasStructuralAnalysis": true
+    }
+  }
+}

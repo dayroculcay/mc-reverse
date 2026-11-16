@@ -12,3 +12,7 @@ node_modules/
 
 # Multiplayer host saves
 /web/saves/
+
+# Understand-Anything scratch (the graph itself is committed)
+/web/.ua/.trash-*/
+/web/.ua/intermediate/

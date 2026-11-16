@@ -1,0 +1,2620 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-16T16:04:12.602Z",
+  "files": {
+    "README.md": {
+      "overview": "The top-level README for the web demo. It explains what the project is (a simplified browser voxel sandbox whose mechanics follow ../NOTES.md, with every texture and sound generated in code), how to run it single-player or as a LAN host, the full control and chat-command list, and how the source tree is layered. It is the starting point of tour step 1 and gives the mental model (headless core, read-only render and client layers, authoritative host) that the rest of the tour builds on.",
+      "sections": [
+        {
+          "title": "Project summary",
+          "lineRange": [
+            1,
+            4
+          ],
+          "explanation": "Introduces the demo as a simplified browser voxel game whose mechanics are documented in `../NOTES.md`. It points out that textures (`src/render/textures.js`) and sounds (`src/client/audio.js`) are generated procedurally, so the repository ships no game assets at all.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Running and hosting",
+          "lineRange": [
+            6,
+            25
+          ],
+          "explanation": "`npm start` runs the Node host for this machine only, while `npm run lan` exposes it on the local network. Every browser that opens the page joins the same host-run world, which saves to `web/saves/` every 30 s and on Ctrl+C. If no host answers (or `?offline` is set), the page falls back to single-player with browser saves. URL parameters such as `?seed`, `?radius`, `?debug`, `?fresh` and `?name` tune the session, and these are exactly the parameters `src/main.js` reads.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Controls and commands",
+          "lineRange": [
+            27,
+            39
+          ],
+          "explanation": "Lists keyboard and mouse controls and the slash commands handled by the core command module (`/gamemode`, `/tp`, `/time`, `/gravity`, `/attribute`, `/kill`, `/summon`, `/weather`). It also summarizes survival rules: tool-gated item drops, fall damage over 3 blocks, hunger, and eating apples. The last line notes that Node 18+ is the only requirement, because Three.js r170 is vendored in `vendor/` and there is no `npm install` step."
+        },
+        {
+          "title": "Tests and preview",
+          "lineRange": [
+            41,
+            46
+          ],
+          "explanation": "`npm test` runs the headless test suite, including a real two-client multiplayer run against a host. `npm run preview -- 7` prints an ASCII map and cross-section of a seed, which is possible only because terrain generation lives in the DOM-free core."
+        },
+        {
+          "title": "Layered architecture",
+          "lineRange": [
+            48,
+            61
+          ],
+          "explanation": "The layout table is the most important part for a code reader. `src/core/` depends on nothing and runs in Node; `src/render/` and `src/client/` only read core state; `src/main.js` wires everything together; and `tools/server.mjs` runs the authoritative `Simulation` for multiplayer. The closing paragraph states the single write path into the game: `sim.setInput(playerId, input)` plus a few requests. `RemoteSim` in `src/client/net.js` exposes the same interface over a WebSocket, so the rest of the client does not care whether it is local or networked.",
+          "tourOrder": 1
+        }
+      ]
+    },
+    "package.json": {
+      "overview": "The npm manifest for the `voxel-demo` package. It declares the project as an ES module package with no dependencies at all, and defines the four scripts used to host, test and preview the game. In tour step 1 it confirms the zero-dependency, Node-native design described in the README.",
+      "sections": [
+        {
+          "title": "Package identity",
+          "lineRange": [
+            1,
+            6
+          ],
+          "explanation": "The package is private, versioned 0.1.0, and sets `\"type\": \"module\"` so every `.js` file is treated as an ES module in Node. That is what lets the same `src/core` files be imported by the browser (via `<script type=\"module\">`) and by the Node host and tests without a build step. The description notes the mechanics are based on notes from a decompiled 26.3 client.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Scripts",
+          "lineRange": [
+            7,
+            13
+          ],
+          "explanation": "`start` and `lan` both launch `tools/server.mjs`, the latter with `--lan` to bind for other devices. `test` uses Node's built-in `node --test` runner over `test/`, and `preview` runs the terrain ASCII previewer. Notice there is no `dependencies` or `devDependencies` block: the project relies only on Node built-ins and the vendored Three.js.",
+          "tourOrder": 1
+        }
+      ]
+    },
+    "index.html": {
+      "overview": "The single-page shell of the game. It holds all CSS inline, maps the bare `three` import to the vendored Three.js module, and declares every DOM element the client modules look up by id: the canvas, HUD overlays, inventory screen, chat, death screen, start and pause screens. It finishes by loading `src/main.js` as an ES module, which is where tour step 2 continues.",
+      "sections": [
+        {
+          "title": "Document head",
+          "lineRange": [
+            1,
+            6
+          ],
+          "explanation": "Standard HTML5 boilerplate with a responsive viewport and the page title. Nothing game-specific happens here."
+        },
+        {
+          "title": "HUD and overlay styles",
+          "lineRange": [
+            7,
+            52
+          ],
+          "explanation": "Inline CSS for the full-screen canvas (with `image-rendering: pixelated` for the blocky look), the crosshair drawn with `::before`/`::after` and `mix-blend-mode: difference` so it stays visible on any background, the hotbar slots, debug panel, underwater tint, the shared `.screen`/`.panel` modal style, start-screen form, status bars and death overlay. Many elements use the `[hidden]` attribute plus an explicit `display: none` rule, because those elements set their own `display` value, which would otherwise override the attribute.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Inventory and chat styles",
+          "lineRange": [
+            53,
+            83
+          ],
+          "explanation": "Styles for the inventory overlay (a 9-column grid matching the 9-slot hotbar), the creative palette, the cursor-held stack and tooltip, the death button, and the chat log and input. Chat line classes (`echo`, `error`, `chat`, `system`) correspond to the categories `src/main.js` passes to `chat.log`. Z-index values layer the start screen above the death screen above the inventory."
+        },
+        {
+          "title": "Import map for three",
+          "lineRange": [
+            84,
+            87
+          ],
+          "explanation": "An import map resolves the bare specifier `three` to `./vendor/three.module.js`. This lets renderer modules write `import ... from 'three'` exactly as they would with a bundler, while the page is served as plain static files with no build step.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Game DOM elements",
+          "lineRange": [
+            88,
+            110
+          ],
+          "explanation": "Declares the canvas `#game` and every HUD element the client looks up by id: underwater tint, crosshair, hotbar, item label, mode label, hint, hurt flash, hearts and food bars, the inventory panel (creative palette, main grid, hotbar grid, cursor, tooltip), the death screen with its Respawn button, chat log and input, and the debug `<pre>`. Because the client modules find these by id, the markup and the JS are tightly coupled.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Start, pause and loading screens",
+          "lineRange": [
+            112,
+            147
+          ],
+          "explanation": "The start screen holds the name input (max 16 characters, matching `NAME_RE` in `main.js`) and the Play button. The pause screen is visible by default and doubles as the controls reference; `#net-status` inside it is filled in by `main.js` to show single-player or multiplayer status. The loading screen covers the view while terrain is generated.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Module entry script",
+          "lineRange": [
+            149,
+            151
+          ],
+          "explanation": "Loads `src/main.js` as an ES module. Module scripts are deferred, so all the elements above exist before `main.js` runs, and module semantics allow the top-level `await` that `main.js` relies on.",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "src/main.js": {
+      "overview": "The browser entry point that wires the headless simulation to every client subsystem. It asks for a player name, tries to join a LAN host over WebSocket, and otherwise creates a local `Simulation` restored from browser saves. It then builds the renderer, input, HUD, audio, chat and inventory screen, connects input callbacks, and runs a fixed-timestep loop that steps the simulation at 20 Hz while rendering at the display frame rate. This is the main subject of tour step 2.",
+      "sections": [
+        {
+          "title": "Imports and save validation",
+          "lineRange": [
+            1,
+            19
+          ],
+          "explanation": "The header comment summarizes the design: a fixed 20 ticks per second simulation with interpolated rendering. Imports pull in the core `Simulation`, render and client modules, and `connect`/`RemoteSim` for networking. `validInventory` checks a saved inventory slot by slot (right length, known item, positive integer count) before trusting it, so a corrupted or outdated localStorage save cannot inject bad state.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Config and player name",
+          "lineRange": [
+            21,
+            71
+          ],
+          "explanation": "Reads URL parameters and defines loop constants (`MAX_TICKS_PER_FRAME`, a 10 s save interval). `suggestedName` prefers `?name=`, then the name remembered in localStorage, then a random `PlayerNNNN`, and wraps storage access in try/catch because storage can be blocked. `askForName` shows the start screen and returns a Promise that resolves only with a name matching `NAME_RE`. `?autostart` and `?shot` skip it for tests and headless screenshots; `byUser` records whether a real click happened, which matters later for pointer lock.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Join host or go offline",
+          "lineRange": [
+            73,
+            106
+          ],
+          "explanation": "Top-level `await` pauses the module until the name is chosen. Unless `?offline` is set, it tries `connect` to `ws://<host>/ws` and wraps the socket in a `RemoteSim`; any failure silently falls back to single-player. Offline, it builds a local `Simulation`, imports saved block edits (applied lazily as chunks load), and restores the player's spawn and mode. Because `RemoteSim` and `Simulation` share one interface, everything after this point is written once for both modes.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Subsystem construction and restore",
+          "lineRange": [
+            108,
+            133
+          ],
+          "explanation": "Creates the `WorldRenderer`, `InputController`, `Hud`, `SoundEngine`, `Chat` and `InventoryScreen`, all pointing at the same `sim` and player id. In multiplayer it hooks `onChat` and `onDisconnect` to show messages. For single-player saves it restores day time, gravity, the validated inventory, positive health/food/saturation values, and view angles and the selected slot on the input controller."
+        },
+        {
+          "title": "Input handler wiring",
+          "lineRange": [
+            135,
+            176
+          ],
+          "explanation": "Fills `input.handlers` with callbacks for chat, inventory, dropping items, camera perspective (hiding the crosshair outside first person, as in MC), debug, mode toggling, mute and view bobbing. Losing focus pauses the HUD, closes chat and saves. Two browser rules shape this code: the pause overlay must call `input.start()` itself because it covers the canvas, and audio is unlocked only after a mouse or key gesture. The Play click counts as a gesture, so pointer lock is requested immediately when `start.byUser` is true."
+        },
+        {
+          "title": "Local saving",
+          "lineRange": [
+            178,
+            188
+          ],
+          "explanation": "`saveNow` writes the world, player and view to localStorage only when something changed (`dirty`) and only in single-player, since the host saves multiplayer worlds. It also runs on `visibilitychange` and `pagehide`, the most reliable moments to persist before a tab is closed or backgrounded."
+        },
+        {
+          "title": "Simulation event fan-out",
+          "lineRange": [
+            190,
+            198
+          ],
+          "explanation": "Events drained from the simulation each tick are passed to a list of handlers: audio, particles, and a dirty-flag setter for `blockChanged`. The exported `onSimEvents` lets other modules subscribe without editing this file. This is the read-only, event-driven path by which presentation reacts to the core."
+        },
+        {
+          "title": "Fixed-timestep main loop",
+          "lineRange": [
+            200,
+            232
+          ],
+          "explanation": "A classic accumulator loop: frame time (clamped to 0.25 s) is added to `acc`, and while at least `TICK_MS` has built up the loop samples input, calls `sim.step()` and dispatches events. It runs at most 5 ticks per frame, and if it hits that cap it discards the backlog so a slow machine cannot fall into a spiral of death. Rendering receives `acc / TICK_MS` as the interpolation alpha between ticks. The audio listener follows the camera, rain sound is updated every 5 ticks with a sky-exposure check, and the HUD shows a loading state until the area and at least 9 chunk meshes are ready.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Debug handle",
+          "lineRange": [
+            234,
+            235
+          ],
+          "explanation": "Exposes the main objects on `window.game` so the simulation, player and renderer can be inspected or poked from the browser console."
+        }
+      ]
+    },
+    "src/core/index.js": {
+      "overview": "A barrel module that re-exports the public API of the rendering-free game core. It is the map of what `src/core` offers: constants, blocks, items, inventory, loot, item entities, inventory actions, server-side move checks, chunks, world, terrain generators, raycasting, player physics, interaction, the `Simulation`, day time and commands. Tour step 3 uses it to survey the headless core.",
+      "sections": [
+        {
+          "title": "Data and inventory exports",
+          "lineRange": [
+            1,
+            9
+          ],
+          "explanation": "Re-exports everything from constants, blocks, items and inventory, and selectively exports `blockDrops`, item-entity helpers, `applyInventoryAction`/`throwStack`, and `applyClientMove`/`MOVE_CHECK` from the server-move validator. Using named re-exports for some modules (rather than `export *`) keeps internal helpers in those files private to the core.",
+          "tourOrder": 3
+        },
+        {
+          "title": "World, physics and simulation",
+          "lineRange": [
+            10,
+            18
+          ],
+          "explanation": "Exports the chunk primitives and coordinate helpers, `World`, the `TerrainGenerator` and the `FlatGenerator` used by tests, `raycast`, player and interaction logic, the `Simulation` class, day-time helpers, and command parsing. Reading these lines top to bottom roughly follows the order of the tour: data, then world, then terrain, then player, then the simulation loop.",
+          "tourOrder": 3
+        }
+      ]
+    },
+    "src/core/constants.js": {
+      "overview": "Shared numeric constants for the simulation. Most values are tagged \"MC\" with the class or field of the decompiled client they come from, while a few are marked as simplified or as demo choices. They set the tick rate, chunk and world dimensions, the terrain sampling grid, player physics, and interaction timings. Tour step 3 introduces this file as part of the headless core API.",
+      "sections": [
+        {
+          "title": "Tick rate and world size",
+          "lineRange": [
+            1,
+            9
+          ],
+          "explanation": "Defines the fixed 20 Hz game tick and the derived `TICK_MS` that `main.js` uses for its accumulator loop. Chunks are 16 x 16 columns like MC, while world height (128) and sea level (48) are deliberately smaller than the real game's -64..320 and 63, which keeps chunk arrays small enough to fit in a `Uint8Array` of 32 KB.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Terrain sampling cells",
+          "lineRange": [
+            11,
+            14
+          ],
+          "explanation": "`CELL_XZ = 4` and `CELL_Y = 8` define the coarse grid where terrain density is sampled before being trilinearly interpolated, mirroring MC's `InterpolatedFunction`. This trades some detail for a large speed-up in generation."
+        },
+        {
+          "title": "Player physics table",
+          "lineRange": [
+            16,
+            51
+          ],
+          "explanation": "`PHYS` is a frozen object holding every movement parameter: hitbox and eye heights, walk speed and sprint multiplier, jump velocity, gravity, air drag, block friction, air acceleration, step height and the snap-to-zero velocity threshold. Water and creative flight have their own simplified constants. Freezing it guarantees no module changes physics by accident; the comments citing exact MC fields are what the physics tests check against.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Interaction and timing",
+          "lineRange": [
+            53,
+            62
+          ],
+          "explanation": "Reach distance, break cooldown, place repeat delay, how often hit sounds fire while mining, the double-tap windows for sprinting and toggling flight, and the swing animation length, all counted in ticks. `VOID_Y` is the depth below which a player is respawned. `BLOCK_HIT_EVENT_INTERVAL` is explicitly marked as a demo choice rather than an MC value."
+        }
+      ]
+    },
+    "src/core/blocks.js": {
+      "overview": "The block registry and the most depended-on file in the codebase. Each block gets a numeric id (its position in the registry) and frozen gameplay properties: solidity, opacity, targetability, replaceability, hardness, tool requirements, friction and sound. Values follow MC's Blocks.java. Rendering data is deliberately kept out; the render layer looks blocks up by name. Tour step 4 starts here.",
+      "sections": [
+        {
+          "title": "Registry and defaults",
+          "lineRange": [
+            1,
+            28
+          ],
+          "explanation": "`def` assigns the next id (`defs.length`), merges caller props over the defaults (a solid, opaque, targetable stone-sounding cube with hardness 1 and friction 0.6), freezes the result and indexes it both by id and by name. It returns only the numeric id, so the exported constants like `STONE` are plain small integers that fit in a chunk's `Uint8Array`. Because ids depend on definition order, reordering lines would silently change saved worlds and edit logs.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Basic block definitions",
+          "lineRange": [
+            30,
+            48
+          ],
+          "explanation": "Defines air, terrain, ore, wood and transparent blocks. Air and water are non-solid, non-targetable and replaceable, so placement can go into them; water also carries `liquid: true`. A hardness of -1 marks unbreakable blocks (bedrock, water). `requiresTool` blocks such as stone and ores drop nothing unless mined with the right tool, and ice overrides friction to 0.98 to make it slippery.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Plants and sandstone",
+          "lineRange": [
+            49,
+            56
+          ],
+          "explanation": "The `plant` helper builds props for cross-shaped, non-solid, instant-break plants with grass sounds; the `shape: 'cross'` flag tells the mesher to draw two crossed planes. Only tall grass is replaceable, matching MC, so you can place a block straight into it but not into a flower. Sandstone was added later for the desert well and uses MC's strength 0.8."
+        },
+        {
+          "title": "Lookup helpers",
+          "lineRange": [
+            58,
+            60
+          ],
+          "explanation": "`BLOCKS` exposes the frozen array of definitions. `blockDef(id)` falls back to air for unknown ids, which keeps physics and rendering safe against corrupt data. `blockByName` is how the render layer and commands resolve names.",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "src/core/items.js": {
+      "overview": "Defines every item a player can hold: block items that place blocks, tools that mine faster, and materials that some blocks drop, including food. It also derives the block-to-item map and the default starting hotbar. It builds on the block ids from blocks.js and is used by inventory, loot and interaction code; tour step 4 covers it alongside blocks.",
+      "sections": [
+        {
+          "title": "Item kind factories",
+          "lineRange": [
+            1,
+            8
+          ],
+          "explanation": "Three small factories describe item kinds. Block items reference a block id and stack to 64; tools record a `toolType` with a stone-tier mining speed of 4 and stack to 1; materials take an optional stack limit. These numbers follow MC's default max stack sizes as noted in the header comment.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Item table",
+          "lineRange": [
+            10,
+            39
+          ],
+          "explanation": "The frozen `ITEMS` object maps item names to definitions. Tools come first, then a block item for each holdable block, then materials. The apple adds a `food` field with MC's nutrition and saturation values, and snowballs stack only to 16. Item names are plain strings, which keeps inventories JSON-friendly for saves and network messages.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Derived maps and helpers",
+          "lineRange": [
+            41,
+            53
+          ],
+          "explanation": "`BLOCK_ITEM` inverts the table so code can turn a block id back into an item name, for example when a creative player picks or breaks a block. `DEFAULT_HOTBAR` lists the starting tools and 64-stacks of building blocks. `itemDef` returns `null` for missing names and `maxStack` defaults to 64, so callers never need to null-check before reading a stack limit.",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "src/core/inventory.js": {
+      "overview": "Plain-data inventory helpers. An inventory is an array of 36 slots, where slots 0-8 are the hotbar and each slot is either `null` or `{item, count}`. Keeping it as plain data means it can be saved to localStorage or sent over the network unchanged. Tour step 4 explains how it implements MC's item-adding order.",
+      "sections": [
+        {
+          "title": "Sizes and creation",
+          "lineRange": [
+            1,
+            15
+          ],
+          "explanation": "Declares `INVENTORY_SIZE` (36) and `HOTBAR_SIZE` (9). `createInventory` builds a null-filled array and copies in `[item, count]` hotbar entries, skipping empty or non-positive ones; it is used with `DEFAULT_HOTBAR` from items.js.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Adding items",
+          "lineRange": [
+            17,
+            41
+          ],
+          "explanation": "`addItem` follows the order of MC's Inventory.add. It first tops up the selected slot if it already holds the same item, then fills any other partial stacks in slot order, then fills empty slots. The inner `fill` closure moves as many items as the stack limit allows. It mutates `slots` in place and returns the leftover count, which callers use to leave an item entity on the ground when the inventory is full.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Removing and counting",
+          "lineRange": [
+            43,
+            55
+          ],
+          "explanation": "`removeFromSlot` takes up to `n` items from one slot, clears it to `null` once empty, and returns how many it took, so callers can tell when a placement used the last block. `countItem` totals one item across all slots."
+        }
+      ]
+    },
+    "src/core/loot.js": {
+      "overview": "Maps a broken block to the items it drops. It mirrors the branch of MC's block loot tables that applies without silk touch or fortune. Each table entry is a function that takes a random number generator, so random drops like flint, saplings and apples are deterministic when the world's seeded RNG is passed in. Tour step 4 places it next to blocks, items and inventory.",
+      "sections": [
+        {
+          "title": "Single-item drops",
+          "lineRange": [
+            1,
+            17
+          ],
+          "explanation": "The `one` helper builds a table entry that always drops one of an item. Stone drops cobblestone and grass drops dirt (silk touch would give the block itself), while ores drop their material: coal and raw iron. Snow drops four snowballs.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Random drops",
+          "lineRange": [
+            18,
+            33
+          ],
+          "explanation": "Gravel drops flint with a 10% chance and otherwise itself. Leaves can drop a sapling (5%), one or two sticks (2%) or an apple (0.5%, which MC restricts to oak leaves). The comments record what is left out on purpose: tall grass gives no seeds, glass and ice drop nothing without silk touch, and bedrock and water never drop.",
+          "tourOrder": 4
+        },
+        {
+          "title": "blockDrops entry point",
+          "lineRange": [
+            35,
+            38
+          ],
+          "explanation": "`blockDrops` looks up the table by block id and returns an empty array for blocks with no entry. The `rng` parameter defaults to `Math.random`, but the world passes its own seeded RNG, which keeps loot reproducible in tests and on the host.",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "src/core/chunk.js": {
+      "overview": "The Chunk data structure: a 16 x WORLD_HEIGHT x 16 column of block ids stored in a flat `Uint8Array`, with a version counter that changes on every edit. It also exports the helpers that convert between world, chunk and local coordinates. Tour step 5 introduces it as the storage unit underneath `World`.",
+      "sections": [
+        {
+          "title": "Chunk storage",
+          "lineRange": [
+            1,
+            11
+          ],
+          "explanation": "Each chunk stores its chunk coordinates and one byte per block, which limits the registry to 256 block types but makes a full chunk only 32 KB. `version` starts at 0 and increases on every change, so the renderer can rebuild a mesh only when the version differs from the one it last meshed.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Indexing and access",
+          "lineRange": [
+            13,
+            27
+          ],
+          "explanation": "`Chunk.index` lays blocks out with x varying fastest, then z, then y, so each horizontal layer is contiguous in memory. `get` returns air outside the vertical bounds and `set` silently ignores them, which spares callers from bounds checks. Note that `set` bumps `version`, while `World.loadChunk` writes directly into `blocks` during generation, before anyone is watching the chunk.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Coordinate helpers",
+          "lineRange": [
+            29,
+            31
+          ],
+          "explanation": "`chunkKey` builds the `\"cx,cz\"` string used as a Map key. `toChunkCoord` uses `Math.floor` so negative coordinates map to the correct chunk, and `toLocal` uses the double-modulo trick to keep local coordinates in 0..15 for negative numbers, since JavaScript's `%` can return negative values.",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "src/core/world.js": {
+      "overview": "World state: the map of loaded chunks plus a separate log of player edits. Because edits are kept apart from generated terrain, they survive a chunk being unloaded and regenerated, and a save file or a joining client only needs the seed plus the edit list. The world also emits events such as chunk loads and block changes, and owns a seeded gameplay RNG. Tour step 5 covers it together with chunk.js.",
+      "sections": [
+        {
+          "title": "Design notes and imports",
+          "lineRange": [
+            1,
+            12
+          ],
+          "explanation": "The header comment states the key idea: store edits separately so the world can be described as seed plus edits instead of full chunk data. `blockExists` validates ids coming from saves or the network before they are written into chunks.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Construction and events",
+          "lineRange": [
+            14,
+            32
+          ],
+          "explanation": "The constructor coerces the seed to an unsigned 32-bit integer, defaults to the noise-based `TerrainGenerator` (tests can inject a flat one), and prepares the chunk map, the per-chunk edit maps (block index to id) and a listener set. The gameplay RNG is derived from the seed with the label `'gameplay'`, so loot rolls and drop scatter are reproducible without affecting terrain randomness. `on` returns an unsubscribe function, a small observer pattern used by the simulation.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Chunk loading",
+          "lineRange": [
+            34,
+            57
+          ],
+          "explanation": "`loadChunk` is idempotent: it returns an existing chunk, or creates one, runs the generator on it, and then overlays any recorded edits for that key before publishing it and emitting `chunkLoaded`. Applying edits after generation is what makes player builds survive unload and reload cycles. `unloadChunk` emits only when a chunk was actually removed.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Block reads",
+          "lineRange": [
+            59,
+            68
+          ],
+          "explanation": "`getBlock` converts world coordinates to a chunk key and local index, returning air for out-of-range heights and for unloaded chunks. Treating unloaded space as air keeps physics and raycasting simple, but it means callers that care, such as spawning or movement, should check `isLoadedAt` first."
+        },
+        {
+          "title": "Editing blocks",
+          "lineRange": [
+            70,
+            89
+          ],
+          "explanation": "`setBlock` refuses edits outside the height range or in unloaded chunks and returns early (still `true`) when the block is unchanged. Otherwise it writes the chunk, records the change in the edit log, and emits a `blockChanged` event carrying old and new ids, chunk and local coordinates, and the caller's `cause` (for example a player id and action). This event drives sounds, particles, save dirtiness and network sync.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Importing edits",
+          "lineRange": [
+            91,
+            109
+          ],
+          "explanation": "`importEdits` applies `[x, y, z, id]` tuples from a save or another world. Invalid heights or unknown ids are skipped. Loaded chunks go through `setBlock` so listeners see the change, while unloaded chunks only get the edit recorded, to be applied lazily in `loadChunk`. This is why `main.js` can import a whole save before any chunk has loaded.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Exporting edits",
+          "lineRange": [
+            111,
+            125
+          ],
+          "explanation": "`exportEdits` reverses the storage format: it parses each chunk key and decodes each flat index back into local x, z and y using the same x-fastest layout as `Chunk.index`, producing world-space tuples. The output is plain JSON-friendly data for saves and for syncing clients.",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "src/core/noise.js": {
+      "overview": "The deterministic randomness toolkit underneath world generation. It provides string and integer hashing, per-feature seed derivation, a small seeded PRNG, a from-scratch 3D Perlin gradient noise and an fBm (fractal Brownian motion) wrapper that sums octaves. Every terrain and feature decision in `terrain.js` ultimately draws from these primitives, which is why the same seed always reproduces the same world (tour step 6).",
+      "sections": [
+        {
+          "title": "Hashing and seed derivation",
+          "lineRange": [
+            1,
+            35
+          ],
+          "explanation": "`hashString` is FNV-1a over UTF-16 code units, and `mix32` is a murmur-style finalizer that combines two 32-bit values with `Math.imul` and xor-shifts so arithmetic stays in 32-bit integer space. `deriveSeed(worldSeed, name)` gives every named noise or feature (e.g. `'caves/cheese'`, `'features/trees'`) its own independent seed, mirroring MC's `RandomState` as the header notes. `hash3` chains `mix32` over integer x/y/z to produce a stateless [0,1) value per coordinate, which is what makes per-column decisions (trees, bedrock, plants) reproducible without any shared RNG state.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Seeded PRNG (mulberry32)",
+          "lineRange": [
+            37,
+            47
+          ],
+          "explanation": "`makeRng` returns a closure implementing mulberry32: a tiny, fast generator with 32-bit state that yields floats in [0,1). It is used where a *sequence* of random numbers is needed from one seed, such as shuffling the Perlin permutation table or walking ore veins. The `>>> 0` coercions keep the state an unsigned 32-bit integer across JavaScript's float arithmetic.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Gradients and interpolation helpers",
+          "lineRange": [
+            49,
+            57
+          ],
+          "explanation": "`GRAD` stores the 12 classic edge-midpoint gradient vectors of a cube packed into an `Int8Array` (three components each). `fade` is Ken Perlin's improved quintic curve 6t^5 - 15t^4 + 10t^3, which has zero first and second derivatives at 0 and 1 so the noise is smooth across lattice cells. `lerp` is the plain linear interpolation used throughout `sample`.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Perlin class",
+          "lineRange": [
+            59,
+            105
+          ],
+          "explanation": "The constructor builds a seeded Fisher-Yates shuffle of 0..255 and duplicates it to 512 entries so lookups like `P[A + 1]` never need wrapping. It also adds a random sub-lattice offset (`ox/oy/oz`) so different octaves do not all cross zero at integer coordinates, a subtle artifact otherwise visible in terrain. `sample` is the textbook improved-Perlin algorithm: find the unit cube, compute fade weights, hash the eight corners through the permutation table, dot each corner's gradient with the offset vector and trilinearly blend the results into a value roughly in [-1, 1].",
+          "tourOrder": 6
+        },
+        {
+          "title": "Fbm octave stack",
+          "lineRange": [
+            107,
+            136
+          ],
+          "explanation": "`Fbm` sums `octaves` Perlin layers, each seeded with `mix32(seed, i)` so layers are independent, with amplitude multiplied by `persistence` and frequency by `lacunarity` each step. Dividing by the total amplitude (`norm`) keeps the result roughly in [-1, 1] regardless of octave count. `scale` and the separate `yScale` let callers stretch features vertically differently from horizontally, which terrain uses to make caves and 3D detail flatter than they are wide. `sample2` is a convenience for 2D climate maps that simply samples the y=0 plane.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "src/core/terrain.js": {
+      "overview": "The procedural world generator, a simplified re-implementation of Minecraft's NoiseBasedChunkGenerator. For each chunk it computes a density field from climate noise, fills stone/water/air, paints surface layers, and then places features (ores, trees, plants and a rare desert well). It is the centrepiece of tour step 6, and its design keeps every decision deterministic per world coordinate so chunks can be generated independently and in any order. A `FlatGenerator` alternative provides a trivial world for tests.",
+      "sections": [
+        {
+          "title": "Pipeline header and imports",
+          "lineRange": [
+            1,
+            34
+          ],
+          "explanation": "The header comment is effectively the design document: density, fill, surface and features, each mapped to the MC concept it approximates (TerrainProvider, slopedCheese, Aquifer, MaterialSystem, ChunkPyramid). Constants define the snow and rock lines, the top and bottom slide ranges, and `LEVELS`, the number of vertical corner samples per column given the `CELL_Y` interpolation cell height. Local `clamp`, `lerp` and `smoothstep` helpers are defined here rather than imported, keeping the generator self-contained.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Height spline",
+          "lineRange": [
+            36,
+            53
+          ],
+          "explanation": "`HEIGHT_SPLINE` maps continentalness (-1 ocean to 1 deep inland) to a base surface height, an analogue of TerrainProvider's offset spline. `spline` finds the bracketing pair of control points and interpolates with a smoothstep-shaped `t*t*(3-2t)` rather than linearly, which avoids visible creases in the terrain where segments meet. Values outside the range clamp to the end points.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Constructor and noise fields",
+          "lineRange": [
+            55,
+            79
+          ],
+          "explanation": "Every noise field is created through the helper `n(name, opts)`, which derives a unique seed from the world seed plus a descriptive name, so adding a new field never disturbs existing ones. Scales encode intent: continents at 640 blocks are huge and smooth, caves and detail use smaller scales with flatter `yScale`. Feature seeds (trees, ores, bedrock, plants, well) are plain derived integers used with `hash3` and `makeRng`. `cornerCache` memoises density columns because neighbouring chunks share grid corners.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Climate and corner density",
+          "lineRange": [
+            81,
+            113
+          ],
+          "explanation": "`columnParams` turns 2D climate noise into a target `height` and a `squash` factor: ridges add mountain peaks scaled by low erosion and distance inland, while high squash makes ground flat and low squash lets 3D noise carve overhangs. `cornerDensity` computes `(height - y) * squash + detail`, then takes `min()` with cheese and spaghetti cave fields, exactly the combination style MC uses. Cave fields are biased solid near the surface and under shallow seas so caves do not puncture sea floors, and the top and bottom slides force air near the ceiling and solid rock near bedrock.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Cached corners and trilinear interpolation",
+          "lineRange": [
+            115,
+            144
+          ],
+          "explanation": "Density is only evaluated at a coarse grid of corners every `CELL_XZ` horizontally and `CELL_Y` vertically (the header cites MC's InterpolatedFunction 4, 8); `cornerColumn` computes and caches one corner's full vertical column. The cache is simply cleared when it exceeds 8192 entries, a cheap bound instead of an LRU. `columnDensity` bilinearly blends the four surrounding corner columns horizontally, then linearly interpolates between vertical levels, giving a smooth per-block density at a fraction of the noise cost.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Fill and surface materials",
+          "lineRange": [
+            146,
+            193
+          ],
+          "explanation": "`surfaceLayers` picks the top layers by height: sand or gravel under water (gravel only in deeper, noisy patches), sand on beaches, then snow or bare stone above jittered snow and rock lines, otherwise grass over dirt. `columnBlocks` scans a column top-down: the first solid density run receives those surface layers, deeper solid becomes stone, and empty cells become water only if they are at or below sea level and above the first surface, a deliberate simplification so underground caves stay dry. Bedrock is fixed at y=0 and probabilistically placed for y=1..3 via `hash3`. `columnTop` exposes the surface without building a chunk, used by spawning, tree planning and the preview tool.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Ore veins",
+          "lineRange": [
+            197,
+            217
+          ],
+          "explanation": "`placeOres` seeds a PRNG from the ore seed mixed with chunk coordinates, then performs random walks for coal and iron veins with fixed counts, sizes and height ranges. Only blocks that are still `STONE` are replaced, so ores never overwrite surface layers or air. Coordinates are clamped to the chunk, which means veins never cross chunk borders and need no neighbour data.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Cross-chunk trees",
+          "lineRange": [
+            219,
+            273
+          ],
+          "explanation": "Trees are the clever part: `planTree` decides purely from `hash3` and forest noise whether a column has a tree, and `columnTop` gives its base height without generating that column's chunk. `placeTrees` therefore scans a 2-block margin around the chunk and `drawTree` writes only the blocks that fall inside the current chunk, so canopies spill seamlessly over borders. Sorting trees by global coordinates before drawing ensures overlapping trees resolve identically no matter which chunk draws them. Leaves only go into air and logs into air or leaves, and the block below is converted to dirt.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Plants and desert well",
+          "lineRange": [
+            275,
+            343
+          ],
+          "explanation": "`placePlants` puts tall grass and flowers on exposed grass, using patch noise to cluster grass and a separate noise to choose a single flower colour per clump, approximating MC's patch features. `wellCandidate` reproduces DESERT_WELL's 1-in-1000 rarity roll per chunk and picks a spot at least 2 blocks from the edge so the 5x5 structure stays inside one chunk. `placeWell` then applies MC-style placement predicates (top solid block is sand above sea level, solid ground below the footprint) before stamping a sandstone platform, water basin, pillars and roof.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Chunk entry point and FlatGenerator",
+          "lineRange": [
+            345,
+            386
+          ],
+          "explanation": "`generateChunk` runs the pipeline in MC's order: fill every column with `columnBlocks` (reusing preallocated buffers to avoid garbage), then ores, trees, plants and the well, and finally bumps `chunk.version` so renderers know to remesh. `FlatGenerator` implements the same `generateChunk`/`columnTop` interface for a superflat world, which lets tests and tools swap generators without touching `World`.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "tools/preview.mjs": {
+      "overview": "A small Node CLI that visualises the terrain generator without a browser. It builds a headless `Simulation`, finds the spawn point, prints an ASCII top-down map and a vertical cross-section, and benchmarks chunk generation. It belongs to tour step 6 as a practical way to iterate on `terrain.js` and demonstrates that the core is genuinely DOM-free.",
+      "sections": [
+        {
+          "title": "Setup from command-line arguments",
+          "lineRange": [
+            1,
+            18
+          ],
+          "explanation": "The seed and optional centre coordinates come from `process.argv`, defaulting to seed 12345 and the computed spawn point. It constructs a full `Simulation` purely to reuse its world and `findSpawn`, then grabs `sim.world.generator` to call generator methods directly. `SYMBOL` maps block ids to single characters for the ASCII output.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Top-down map",
+          "lineRange": [
+            20,
+            30
+          ],
+          "explanation": "The map samples every 4 blocks along x and 8 along z (each character is about 4x8 blocks, compensating for terminal glyphs being taller than wide) using `columnTop`, which evaluates terrain columns without generating chunks. Anything whose surface is below sea level is drawn as water regardless of the actual block, giving a clear coastline view.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Vertical slice and timing",
+          "lineRange": [
+            32,
+            45
+          ],
+          "explanation": "The slice calls `columnBlocks` for 120 consecutive columns and copies each result with `.slice()`, which is necessary because the generator may reuse its output buffer. Rows are printed every 2 blocks from the top of the world down, labelled with y. Finally it times 25 real `loadChunk` calls far from spawn to report a per-chunk generation cost, a quick performance regression check.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "src/core/player.js": {
+      "overview": "Player state and movement physics, a faithful port of Minecraft's movement rules running at 20 Hz. A player is a plain serialisable object created by `createPlayer`, and `stepPlayer` advances it one tick from an input snapshot, emitting gameplay events (jump, land, step, flight toggles) rather than playing sounds. It covers collision, crouch edge-safety, sprinting, creative flight, swimming and animation timers, and is the core of tour step 7. Its collision helpers are also reused by mobs.",
+      "sections": [
+        {
+          "title": "Header, input and player factory",
+          "lineRange": [
+            1,
+            80
+          ],
+          "explanation": "The header establishes the orientation convention (yaw 0 looks toward -Z, matching Three.js 'YXZ' rotation), which every direction calculation in the file relies on. `emptyInput` defines the per-tick input contract the client, network layer and simulation all share. `createPlayer` returns a flat object with position, previous-tick position for render interpolation, velocity, movement flags, animation state, inventory, mining state and the health fields spread in from `healthState()`. Keeping it a plain object is what lets the simulation `structuredClone` players for snapshots and network messages.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Bounding box and look vector",
+          "lineRange": [
+            82,
+            94
+          ],
+          "explanation": "`playerHeight` and `eyeHeight` switch between standing and crouching dimensions from `PHYS`. `playerAABB` builds the axis-aligned bounding box with feet at `y`, optionally at a hypothetical position or height, which is how crouch and climb-out checks test boxes without moving the player. `lookVector` converts yaw/pitch to a unit direction using the convention from the header.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Swept AABB collision helpers",
+          "lineRange": [
+            96,
+            157
+          ],
+          "explanation": "`collectBoxes` gathers unit boxes for every solid block (and anything below y=0) in a region, and `boxesAround` expands that region by the intended movement. `clipAxis` is the analogue of MC's Shapes.collide: for boxes overlapping on the other two axes, it shortens the movement so the player stops exactly at the face. `EPS` tolerances prevent touching faces from counting as overlap, which would otherwise cause players to stick on walls. `boxIsFree` is the overlap test used for standing up, ledge climbing and mob unsticking.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Crouch edge protection",
+          "lineRange": [
+            158,
+            180
+          ],
+          "explanation": "These port MC's `canFallAtLeast` and `maybeBackOffFromEdge`: when crouching on the ground, horizontal movement is shrunk in 0.05 increments until the shifted box would still have ground within step height. X and Z are reduced separately first and then together, matching MC's order so diagonal movement along an edge behaves the same.",
+          "tourOrder": 7
+        },
+        {
+          "title": "collideBox and moveWithCollision",
+          "lineRange": [
+            182,
+            242
+          ],
+          "explanation": "Note there are two stacked doc comments here; the first is a leftover and the second accurately describes `collideBox`. Movement resolves Y first, then the larger horizontal axis, then the smaller, mirroring MC's axis step order, which affects how corners are slid around. `moveWithCollision` applies the result, sets `onGround`/`horizontalCollision`, zeroes blocked velocity components, and accumulates `fallDistance` before checking water so a fast fall into a pool is always safe. It emits `land` events (consumed by `health.js` for fall damage) and `step` events every unit of walk distance for footstep sounds.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Water detection and relative movement",
+          "lineRange": [
+            244,
+            274
+          ],
+          "explanation": "`blockBelow` samples half a block under the feet, used for friction and footstep sounds. `touchingWater` checks every block the AABB touches, shrunk by 0.001 so merely touching a water face does not count. `moveRelative` normalises the input vector if longer than 1 (so diagonal movement is not faster), scales it by acceleration and rotates it by yaw into world velocity, as MC's `moveRelative` does.",
+          "tourOrder": 7
+        },
+        {
+          "title": "stepPlayer tick",
+          "lineRange": [
+            276,
+            389
+          ],
+          "explanation": "The main tick: store previous position, update swing, apply look and hotbar slot, snap tiny velocities to zero, then decide pose (stay crouched if there is no headroom). Sprinting implements the double-tap-forward window plus the sprint key, cancelled by sneaking, backing up or bumping a wall. Input is scaled down while eating or sneaking. Creative flight toggles on a double jump inside `FLY_TOGGLE_WINDOW` and takes a separate early-return path; otherwise jumping, swimming or air/ground travel run, followed by animation updates and a void-respawn check. Events are appended to the shared array so callers can process them in order.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Swing and walk animation",
+          "lineRange": [
+            391,
+            428
+          ],
+          "explanation": "`swingArm` restarts a swing only if the current one is at least half done, so holding the button yields a steady rhythm like MC's `LivingEntity.swing`. `tickSwing` advances it to `SWING_DURATION`, and `swingProgress` gives renderers an interpolated 0..1 value. `updateWalkAnimation` eases `walkAnimSpeed` toward horizontal distance moved and integrates `walkAnimPos`, the inputs for limb swing in the renderer.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Jump and travel modes",
+          "lineRange": [
+            430,
+            488
+          ],
+          "explanation": "`jumpFromGround` sets upward velocity and adds a forward boost when sprinting. `travelFlying` uses flight acceleration and then resets vertical speed to 0.6x its pre-move value, which is how MC cancels gravity during flight. `travelInAir` handles ground and air: ground acceleration is scaled by block friction cubed (`0.216 / f^3`) so slippery blocks give less grip, then gravity and drag are applied after the move, in MC's order. `travelInWater` uses water drag, weak gravity and a climb-out boost when pushing against a ledge with free space above.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Respawn helper",
+          "lineRange": [
+            490,
+            496
+          ],
+          "explanation": "`respawn` resets position (including previous-tick fields, so the renderer does not interpolate a streak across the world), velocity and fall distance. It is used here for falling into the void; full death respawn with health reset lives in `health.js`.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "src/core/raycast.js": {
+      "overview": "A single function that finds the block under the crosshair using the Amanatides and Woo voxel traversal (DDA), the same idea as MC's `BlockGetter.traverseBlocks`. It returns the hit block plus the face normal that was entered, which `interaction.js` uses to decide where a placed block goes. Part of tour step 7.",
+      "sections": [
+        {
+          "title": "Header and contract",
+          "lineRange": [
+            1,
+            11
+          ],
+          "explanation": "The comment explains why a simple first-hit test suffices: every block in this demo is a full cube, so the first targetable voxel the ray enters is the hit, with no need for per-shape intersection. The JSDoc documents the return shape, notably that `face` is the outward normal of the entered face and `{0,0,0}` if the ray starts inside a block.",
+          "tourOrder": 7
+        },
+        {
+          "title": "DDA setup",
+          "lineRange": [
+            12,
+            25
+          ],
+          "explanation": "The direction is normalised so `t` measures real distance in blocks and can be compared with `maxDist` (reach). `tDelta*` is how far along the ray one full block step is on each axis, and `tMax*` is the distance to the first boundary crossing, computed with `frac` depending on direction. Axes with zero direction use `Infinity` so they are never chosen. The default `isTarget` predicate uses the block's `targetable` flag, so air and water are passed through, but callers can override it.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Traversal loop",
+          "lineRange": [
+            27,
+            42
+          ],
+          "explanation": "Each iteration checks the current voxel, then steps across whichever boundary is nearest, advancing `t` and recording the entered face as the negated step direction. Returning a copy of `face` matters because the object is mutated on every step. When `t` exceeds `maxDist` the function returns null, meaning nothing in reach.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "src/core/interaction.js": {
+      "overview": "Block breaking and placing for a player each tick. It merges MC's client-side mining logic (progress accumulation, 5-tick break cooldown, repeated placing) with the server-side validity checks (reach, replaceable targets, no overlap with players), because the simulation is authoritative. It also handles tool requirements, loot drops and plants popping off when their ground disappears. Covered in tour step 7.",
+      "sections": [
+        {
+          "title": "Imports and held-item helpers",
+          "lineRange": [
+            1,
+            32
+          ],
+          "explanation": "`heldItemName` and `heldItem` read the selected hotbar slot. `hasCorrectToolForDrops` mirrors MC: blocks that do not require a tool always drop, otherwise the held item must be a tool of the matching type. This flag also changes mining speed below.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Destroy speed formula",
+          "lineRange": [
+            34,
+            51
+          ],
+          "explanation": "`destroyProgressPerTick` ports MC's `getDestroyProgress`: negative hardness is unbreakable, zero hardness breaks instantly, otherwise speed (tool speed if effective, else 1) is divided by 5 when the eyes are underwater and again when airborne. The result is divided by hardness and by 30 with the correct tool or 100 without, which is why mining stone by hand is so slow. `targetBlock` casts the reach ray from eye height along the look vector.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Breaking and plant support",
+          "lineRange": [
+            53,
+            81
+          ],
+          "explanation": "`breakBlock` sets the block to air through `world.setBlock` (which may refuse, e.g. for unloaded chunks), computes drops only in survival with the correct tool, and emits a `blockBroken` event that the simulation turns into item entities. It then calls `popUnsupportedPlant` on the block above, so breaking the grass under a flower also breaks the flower. `canPlantSurvive` restricts plants to grass or dirt, reused when placing.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Start and continue mining",
+          "lineRange": [
+            83,
+            125
+          ],
+          "explanation": "`startMining` breaks instantly in creative (with a cooldown so a held button does not wipe out blocks every tick) or when progress per tick is at least 1; otherwise it initialises `p.mining` for the target and emits a `blockHit` event. `continueMining` honours the break delay, restarts if the target changed, accumulates progress, emits periodic `blockHit` events for crack sounds, and breaks the block when progress reaches 1. Tracking the target coordinates is what resets progress when you look at a different block.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Placing blocks",
+          "lineRange": [
+            127,
+            152
+          ],
+          "explanation": "`tryPlace` follows MC's BlockItem.place: if the clicked block is replaceable (like tall grass), place into it, otherwise into the neighbour across the hit face. It rejects targets out of height range, in unloaded chunks, non-replaceable, plants without valid ground, and solid blocks that would intersect any player's AABB (with a tiny epsilon so touching is allowed). On success it consumes one item in survival and emits `blockPlaced`.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Per-tick update and crack stage",
+          "lineRange": [
+            154,
+            187
+          ],
+          "explanation": "`updateInteraction` refreshes `p.target`, swings the arm on a fresh click (even at air) and keeps swinging while mining in survival. It dispatches to start or continue mining based on whether attack was pressed last tick, using `prevInput` for edge detection. Placing fires immediately on click then every `PLACE_REPEAT_TICKS` while held, but is skipped when the held item is food so the use button eats instead. `crackStage` maps progress to the 0-9 crack overlay used by the renderer.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "src/core/simulation.js": {
+      "overview": "The authoritative game loop: a `Simulation` owns the `World`, players, inputs, dropped items, mobs, projectiles, weather and time, and advances them all in fixed 20 Hz ticks with no DOM or rendering dependencies. The browser client, the headless tests, the preview tool and the LAN host all drive this same class, feeding inputs in and draining events out. It is the subject of tour step 8 and the integration point for health, daytime, weather and commands.",
+      "sections": [
+        {
+          "title": "Imports and constructor",
+          "lineRange": [
+            1,
+            37
+          ],
+          "explanation": "The imports read like a map of the core: world, player physics, interaction, items, health, mobs, hostiles, weather and network move validation all meet here. The constructor creates the world, maps for players and their latest inputs, entity maps for items, mobs and projectiles, and starts the clock at the `day` marker. Subscribing to `world.on` funnels world events (such as block changes) into the same `events` queue as gameplay events, giving consumers a single ordered stream.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Spawn search and player lifecycle",
+          "lineRange": [
+            39,
+            68
+          ],
+          "explanation": "`findSpawn` searches outward in square rings sampled every 8 blocks using `generator.columnTop`, accepting the first dry grass or sand column above sea level, with a fallback high in the air. `addPlayer` creates a player there, registers an empty input and loads the immediate chunks with an unlimited budget so the player has ground before the first tick. `removePlayer` cleans up both maps.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Host-side player operations",
+          "lineRange": [
+            70,
+            134
+          ],
+          "explanation": "These methods are the API used by the UI and network layer: running commands, applying inventory-screen actions, respawning, killing, changing mode and setting input. `teleportPlayer` is significant for multiplayer: it bumps `teleportId` and emits a `teleport` event so a networked client snaps to the host's position, mirroring MC's teleport acknowledgement protocol. `queueClientTick` stores a remote client's movement messages, capped at 20 so a stalled client cannot flood the host. `setInput` merges onto `emptyInput()` so partial inputs are always complete.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Chunk streaming",
+          "lineRange": [
+            136,
+            179
+          ],
+          "explanation": "`loadAround` collects missing chunks within a circular radius, sorts them nearest-first and loads up to `budget`, spawning passive animals in new chunks only when this simulation is authoritative (not `networked`). `unloadFar` drops chunks more than `loadRadius + 2` from every player; edits survive because the world keeps them separately. `areaReady` freezes a player until chunks at their position and four diagonal offsets exist, avoiding falling through ungenerated terrain, just as MC does.",
+          "tourOrder": 8
+        },
+        {
+          "title": "The step() tick",
+          "lineRange": [
+            181,
+            231
+          ],
+          "explanation": "Each tick advances time and weather, spends a per-tick chunk-loading budget (immediate neighbours first, then the wider radius), and periodically unloads. For each player it skips frozen or dead ones, routes remote players through `stepRemotePlayer`, and otherwise runs physics, interaction and health. Health receives `this.events.slice(start)`, only the events produced for this player during this tick, so fall damage and exhaustion are computed from that player's own `land`/`jump`/`blockBroken` events. Afterwards items, hostile spawning, mob AI and physics, projectiles and item pickup run, with entities in unloaded chunks frozen.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Interaction and remote players",
+          "lineRange": [
+            233,
+            269
+          ],
+          "explanation": "`interact` first lets a fresh click hit a mob in reach; if it does, the attack is consumed so the block behind is not also mined. It then runs block interaction and converts `blockBroken` drops into item entities. `stepRemotePlayer` handles LAN clients that simulate their own movement: each queued message is validated by `applyClientMove`, a rejected move triggers a teleport snap-back, and interaction runs once per client tick. Swing and health timers then run once at the host's tick rate.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Items, events and snapshots",
+          "lineRange": [
+            271,
+            292
+          ],
+          "explanation": "`spawnItem` registers an item entity. `drainEvents` hands the accumulated event list to the caller and starts a fresh one, which is how the client gets sounds and particles and how the server broadcasts changes. `snapshot` produces plain copies of players (dropping `lastInput`) and items, suitable for debugging or network serialisation.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "src/core/health.js": {
+      "overview": "Health, hunger, fall damage, eating and death, ported from MC's attributes, LivingEntity hurt cooldown and FoodData, with difficulty fixed at normal. The simulation calls `tickHealth` after movement for each player, passing that tick's events so damage and exhaustion derive from what actually happened. Creative players are invulnerable and never hungry. Part of tour step 8.",
+      "sections": [
+        {
+          "title": "Constants",
+          "lineRange": [
+            1,
+            37
+          ],
+          "explanation": "`HEALTH` and `FOOD` are frozen tables whose comments name the exact MC constants they come from, so values can be checked against the reference. They cover max health, the 3-block safe fall distance, hurt cooldown and grace window, exhaustion costs per action, regeneration thresholds and timers, eating duration and the movement slowdown while eating. `DEATH_DROP_PICKUP_DELAY` keeps scattered death drops from being instantly re-collected.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Per-player health state",
+          "lineRange": [
+            39,
+            55
+          ],
+          "explanation": "`healthState` returns the fields spread into every player by `createPlayer` and reapplied on respawn, a simple way to reset all health-related state at once. `vulnerable` gates damage to survival players who are alive.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Damage and fall damage",
+          "lineRange": [
+            57,
+            87
+          ],
+          "explanation": "`hurt` implements MC's invulnerability window: after a hit, the cooldown is set to 20 ticks, and while it is above 10 only damage exceeding the previous hit counts, and only the difference is applied. This prevents multiple sources in quick succession from stacking. It emits a `hurt` event for the red flash and sounds. `fallDamage` is fall distance minus 3, floored, with a tiny epsilon to counter floating-point error. `addExhaustion` caps at 40 and only applies in survival.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Food tick and regeneration",
+          "lineRange": [
+            89,
+            118
+          ],
+          "explanation": "`tickFood` ports FoodData.tick: every 4 exhaustion removes a point of saturation, or food once saturation is empty. With full food and saturation, health regenerates quickly (every 10 ticks, spending saturation); with food at 18 or more, it regenerates slowly every 80 ticks; at zero food, starvation hurts every 80 ticks but stops at half a heart on normal difficulty. The shared `foodTimer` resets whenever no branch applies.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Eating",
+          "lineRange": [
+            120,
+            136
+          ],
+          "explanation": "`finishEating` adds the food's nutrition and saturation (capped by the food level, as in MC), decrements the held stack and emits an `ate` event. `canEatHeld` allows eating when the held item has food data, the player is alive, and they are hungry or in creative. `interaction.js` checks this same function to prevent the use button from placing blocks while eating.",
+          "tourOrder": 8
+        },
+        {
+          "title": "tickHealth per tick",
+          "lineRange": [
+            138,
+            177
+          ],
+          "explanation": "Runs after movement: decrements cooldowns, then scans this tick's events for the player, converting `land` into fall damage, `jump` into jump exhaustion and `blockBroken` into mining exhaustion. Swimming and sprinting cost exhaustion proportional to horizontal distance moved. Holding use with food counts up to 32 ticks, emitting `eating` events every 4 for sound. Survival players run the food tick, creative players are kept at full, and reaching zero health calls `die`.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Death and respawn",
+          "lineRange": [
+            179,
+            212
+          ],
+          "explanation": "`die` marks the player dead and scatters every inventory stack plus the cursor stack as item entities in a random ring with a pickup delay, like MC with keepInventory off, then emits a `death` event. The cursor is included even though only real inventory slots are cleared by index. `respawnPlayer` reapplies `healthState()`, moves the player to spawn (including previous position to avoid interpolation streaks) and clears mining state.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "src/core/daytime.js": {
+      "overview": "Pure functions for the day/night cycle, using keyframe values from MC's overworld timelines. Given the simulation's `dayTime` tick count, it derives sky light, sky colour mix, sun angle and direction, star brightness and moon phase. The simulation only increments the counter (tour step 8); renderers and lighting call these functions to turn it into visuals.",
+      "sections": [
+        {
+          "title": "Day length, markers and keyframe sampler",
+          "lineRange": [
+            1,
+            31
+          ],
+          "explanation": "A day is 24000 ticks, and `TIME_MARKERS` names the times accepted by `/time set`. Sky light and sky colour are defined as `[tick, value]` keyframe tracks. `sampleTrack` normalises time into the day (handling negatives with a double modulo), finds the bracketing keyframes and interpolates linearly, wrapping from the last keyframe to the first across midnight. `skyLightFactor` ranges 0.24 at night to 1 by day, and `timeOfDay` exposes the wrapped tick.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Cubic Bezier easing",
+          "lineRange": [
+            33,
+            59
+          ],
+          "explanation": "`cubicBezier` builds a CSS-style easing function: given x it solves the Bezier's x(t) for t using up to 8 Newton iterations clamped to [0,1], then returns y(t). It is used to reproduce MC's `symmetricCubicBezier(0.362, 0.241)` easing for the sky angle, which makes the sun linger near noon and midnight and move faster around sunrise and sunset.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Sun position",
+          "lineRange": [
+            61,
+            75
+          ],
+          "explanation": "`sunAngle` offsets time so noon is angle 0 and applies the easing over one full turn per day. `sunDirection` converts that to a unit vector in the x-y plane, rising toward +X (east) and setting toward -X. The moon is simply the opposite direction, handled by the renderer.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Stars and moon phase",
+          "lineRange": [
+            77,
+            89
+          ],
+          "explanation": "`STAR_BRIGHTNESS` is a denser keyframe track that fades stars in after sunset and out before dawn, sampled with the same `sampleTrack`. `MOON_PHASES` lists the eight phases in MC order, and `moonPhase` advances one phase per day, using a safe modulo so negative times still yield a valid index.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "src/core/weather.js": {
+      "overview": "The clear/rain weather cycle and its visual effects, modelled on MC's ServerLevel weather advance (without thunder). The host's simulation ticks the state each step and clients receive `rainLevel`; the helper functions then adjust light, sky and fog colours for rain. It is a small but representative piece of the authoritative simulation in tour step 8.",
+      "sections": [
+        {
+          "title": "Durations and state",
+          "lineRange": [
+            1,
+            12
+          ],
+          "explanation": "`RAIN_DELAY` and `RAIN_DURATION` are inclusive tick ranges from MC, sampled uniformly by `sample`. `RAIN_RAMP` makes `rainLevel` fade in and out over 100 ticks instead of switching instantly. `createWeather` starts clear with a random time until the first rain, drawing from the world RNG so weather is deterministic for a given seed.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Weather cycle and command",
+          "lineRange": [
+            14,
+            37
+          ],
+          "explanation": "`tickWeather` counts down whichever timer is active and flips state when it expires, sampling a new duration for the next phase, then ramps `rainLevel` toward 0 or 1. Separating the boolean `raining` from the continuous `rainLevel` lets visuals transition smoothly. `setWeather` backs the `/weather` command and falls back to a random duration when none is given, matching MC's default.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Rain visual adjustments",
+          "lineRange": [
+            39,
+            56
+          ],
+          "explanation": "`rainyLightFactor` blends sky-lit brightness toward the night value 0.24 by 0.3125 times the rain level. `rainySky` mixes the sky colour toward 60% of its own luminance (using standard 0.3/0.59/0.11 luma weights) by up to 75%, producing grey overcast skies, and `rainyFog` darkens fog with slightly less reduction in blue. These mutate the colour object in place to avoid allocations in the render loop.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "src/core/commands.js": {
+      "overview": "The slash-command system. Commands run inside the simulation, so in multiplayer the host executes them on behalf of whichever player typed them. It implements a subset of MC syntax: `/gamemode`, `/tp` with relative coordinates, `/time`, `/gravity`, `/attribute`, `/summon`, `/weather`, `/kill` and `/help`, all returning `{ok, message}` results for the chat UI. Covered in tour step 8.",
+      "sections": [
+        {
+          "title": "Header, imports and constants",
+          "lineRange": [
+            1,
+            28
+          ],
+          "explanation": "The header documents each supported command alongside the MC class it imitates, which doubles as user documentation. Constants list valid game modes (and the unsupported ones, to give friendlier errors), time units for `d`/`s`/`t` suffixes, and value ranges for gravity and teleport height. `ok` and `fail` build the uniform result objects.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Argument parsers",
+          "lineRange": [
+            30,
+            48
+          ],
+          "explanation": "`parseCoordinate` supports `~` relative coordinates (bare `~` means current position) and validates numbers with a regex. Whole-number x/z values are shifted by 0.5 to the block centre, as MC does, which is why the `center` flag is passed for x and z but not y. `parseTime` accepts integers or decimals with an optional unit and converts to ticks.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Core commands",
+          "lineRange": [
+            50,
+            131
+          ],
+          "explanation": "`COMMANDS` is a table of `{usage, run}` objects, so `/help` can list usages generically. `gamemode` delegates to `sim.setMode`, which also cancels flight when leaving creative. `tp` supports teleporting to another player or to coordinates, validating finiteness and the y range, and always goes through `sim.teleportPlayer` so networked clients are told to snap. `time` handles set/add/query using `TIME_MARKERS` and `timeOfDay`, and `gravity` reads, resets or validates and sets the per-player gravity used by `player.js`.",
+          "tourOrder": 8
+        },
+        {
+          "title": "/attribute command",
+          "lineRange": [
+            133,
+            191
+          ],
+          "explanation": "A small attribute registry currently contains only `minecraft:gravity` with getter, setter, default and range. `resolveTarget` accepts `@s`/`@p` or a player name. The command supports `get` with an optional scale, `base get`, `base reset` and `base set`. Unlike `/gravity`, out-of-range `base set` values are clamped rather than rejected, deliberately matching MC's RangedAttribute behaviour, and the reply notes when clamping happened.",
+          "tourOrder": 8
+        },
+        {
+          "title": "/summon, /weather, /kill",
+          "lineRange": [
+            193,
+            234
+          ],
+          "explanation": "`summon` accepts any animal or hostile type (with an optional `minecraft:` prefix) and defaults to 3 blocks in front using the yaw convention from `player.js`; it refuses on networked clients because only the host simulates mobs. `weather` parses an optional duration with `parseTime` and delegates to `setWeather`, explicitly rejecting thunder. `kill` calls `sim.kill`, which drops the inventory via `die`.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Dispatcher",
+          "lineRange": [
+            236,
+            246
+          ],
+          "explanation": "`runCommand` trims the line, strips a leading slash, splits on whitespace, looks up the command case-insensitively and invokes it with `(sim, player, args)`. `COMMAND_NAMES` is exported for UI features such as autocompletion.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "src/core/mobs.js": {
+      "overview": "Mob definitions, spawning and the shared per-tick AI and physics for all mobs. It defines the stats tables for farm animals and hostiles, spawns animal groups on grass in newly loaded chunks, and implements a random-stroll behaviour that avoids water and cliffs, closely following MC goals. Hostile-specific behaviour (chasing, attacks) lives in `hostiles.js`, which sets `m.target`/`m.chasing` and then relies on `tickMob` here for movement. Tour step 9 starts here.",
+      "sections": [
+        {
+          "title": "Stats tables",
+          "lineRange": [
+            1,
+            37
+          ],
+          "explanation": "`ANIMALS` and `HOSTILES` record size, speed and health from MC's entity attributes, plus spawn weights for animals and behaviour flags for hostiles (burning in daylight, spider day-neutrality, creeper fuse and blast radius). `mobStats` resolves a type, falling back to pig. The header still says 'Pigs' because pigs came first, and `PIG` holds the shared wandering and spawning tuning (stroll interval and range, max safe fall, spawn chance, group size and a global cap) used for every animal.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Type selection and factory",
+          "lineRange": [
+            39,
+            69
+          ],
+          "explanation": "`pickAnimalType` does a weighted random pick like MC's WeightedList. `createMob` returns a plain object with position, previous position, velocity, a random yaw, health from stats and timers for hurt, attack, creeper swell and animation; a module-level counter supplies ids. `mobBox` builds the AABB from the type's width and height, the same shape as `playerAABB`, so `collideBox` and `boxIsFree` from `player.js` can be reused.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Standable positions and chunk spawning",
+          "lineRange": [
+            71,
+            100
+          ],
+          "explanation": "`standY` searches a vertical range for a spot with solid ground and two free blocks above. `spawnAnimalsInChunk` runs when a chunk is first loaded: it respects the global cap and a per-chunk chance, picks one type for the whole group, and tries several random columns, accepting only grass with headroom (MC's animal spawn rule). `spawnPigsInChunk` is a backward-compatible alias.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Stroll target and safety check",
+          "lineRange": [
+            102,
+            127
+          ],
+          "explanation": "`pickStrollTarget` tries 10 random columns within 15 blocks horizontally and 7 vertically, skipping unloaded chunks and water, returning the first grass spot and otherwise the first acceptable one, mirroring how MC's walk-target value favours grass. `unsafeAhead` looks down from a point ahead and reports danger if it finds water or a drop deeper than the max safe fall distance, which is how mobs avoid jumping off cliffs.",
+          "tourOrder": 9
+        },
+        {
+          "title": "tickMob AI and steering",
+          "lineRange": [
+            129,
+            159
+          ],
+          "explanation": "Each tick saves previous state for interpolation, advances animation timers (hostiles manage their own hurt timers elsewhere), and with probability 1/120 picks a new stroll target if not chasing. Steering turns toward the target by at most 90 degrees per tick (MC's rotlerp) and checks a point 0.75 blocks ahead; if that is unsafe the mob gives up rather than walking off. Chasing hostiles keep their target even when close, since `hostiles.js` owns it.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Mob physics and animation",
+          "lineRange": [
+            161,
+            192
+          ],
+          "explanation": "Movement reuses player-style physics: acceleration based on speed (squared on the ground, small in the air), block friction, gravity and drag from `PHYS`. If a block was placed inside the mob, it is pushed up one block. Collision uses the shared `collideBox`; when blocked horizontally on the ground it hops a one-block step if the landing is safe. Chickens multiply downward speed by 0.6 for their flutter. The walk animation uses the same easing as players, and returning `m.y > -64` lets the simulation delete mobs that fell out of the world.",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "src/core/hostiles.js": {
+      "overview": "Everything hostile-mob specific in the headless core: natural spawning in darkness, the per-tick hostile \"brain\" (chasing, melee, skeleton arrows, creeper fuses), creeper explosions, arrow projectiles, and players hitting mobs. It plugs into the authoritative Simulation alongside the shared mob movement in mobs.js, which is why tour step 9 presents it next to mobs.js and itemEntity.js. Constants are annotated with the decompiled Minecraft classes they come from, while demo-specific choices are labelled as such.",
+      "sections": [
+        {
+          "title": "Imports and tuning constants",
+          "lineRange": [
+            1,
+            31
+          ],
+          "explanation": "The file pulls from many core modules (blocks, loot, mobs, daytime, health, player, raycast, items, interaction), showing that hostiles sit high in the core dependency graph. `SPAWN`, `MELEE_COOLDOWN`, `ARROW` and `ATTACK_DAMAGE` are frozen tables whose comments cite the MC source (e.g. `NaturalSpawner`, `MeleeAttackGoal`, `AbstractArrow`) versus explicit \"demo choice\" values like the cap of 20. A module-level `nextProjectileId` counter gives arrows unique ids within the simulation.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Darkness and sky exposure tests",
+          "lineRange": [
+            33,
+            59
+          ],
+          "explanation": "`skyExposed` scans upward for any opaque block, a cheap stand-in for real sky-light propagation. `darkEnoughToSpawn` mirrors MC's two-stage `isDarkEnoughToSpawn` check: a raw sky light test against `random(32)` and then a brightness test against `random(0..7)`, both driven by the injected `rng` so tests stay deterministic. `pickType` is a standard weighted random choice over `SPAWN.weights`.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Natural spawn attempt",
+          "lineRange": [
+            61,
+            79
+          ],
+          "explanation": "`trySpawnHostile` respects the hostile cap, picks a point in a ring 24-44 blocks from the player, and requires the chunk to be loaded. It then walks down a random column until it finds solid ground with two air blocks above, rejects water and spots too close to any player, and finally applies the darkness test. Every early `return null` keeps the attempt cheap; only a passing position creates a mob via `createMob` and inserts it into `sim.mobs`.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Knockback, targeting, line of sight",
+          "lineRange": [
+            81,
+            107
+          ],
+          "explanation": "`knockbackPlayer` shows how the authoritative sim handles networked players: a `remote` player receives a `knockback` event to apply locally (their client owns movement), while a local player's velocity is changed directly using MC's halve-then-add formula. `nearestTarget` ignores dead and non-survival players, and `lineOfSight` reuses the generic `raycast` with an opaque-only predicate.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Damaging mobs and player attacks",
+          "lineRange": [
+            109,
+            156
+          ],
+          "explanation": "`hurtMob` reproduces the player invulnerability rule for mobs: during the first half of the 20-tick cooldown, only damage larger than the last hit applies, and only the difference. It pushes `mobHurt`/`mobDeath` events rather than touching rendering or audio. `playerAttack` raycasts for blocks first so a mob behind a wall cannot be hit, then runs a ray/AABB slab test against every mob's box within `ENTITY_REACH`, and chooses damage from the held tool's `toolType`.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Creeper explosion",
+          "lineRange": [
+            158,
+            194
+          ],
+          "explanation": "`explode` approximates MC's `Explosion`: each block in a cube around the centre gets a randomised strength reduced by distance and (capped) hardness, and blocks with positive strength are removed via `world.setBlock` with an `explosion` action. Only 1/radius of destroyed blocks drop loot, matching MC's explosion decay, and unsupported plants above are popped. Entity damage uses MC's impact formula with exposure assumed to be 1, applied to both players (with knockback) and mobs.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Arrows: spawning and flight",
+          "lineRange": [
+            196,
+            252
+          ],
+          "explanation": "`spawnArrow` aims at a third of the target's height, raises the aim by `distance * 0.2` like `AbstractSkeleton.performRangedAttack`, and adds a small random spread. `tickProjectiles` steps each arrow: stuck arrows age out after `stuckLife`, otherwise it samples five points along the tick's path against player boxes before checking the block raycast, so a player standing in front of a wall is hit first. Damage is `ceil(speed * 2)` and gravity/drag follow `AbstractArrow`.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Hostile brain per tick",
+          "lineRange": [
+            254,
+            329
+          ],
+          "explanation": "`thinkHostile` runs before the shared movement code and only sets intent (`m.target`) plus side effects. In order it ticks cooldowns, applies MC's despawn rules, burns daylight-sensitive mobs under open sky, and picks a target (spiders stay neutral in daytime). Each type then branches: skeletons close to ~10 blocks and fire when in range with line of sight, creepers stand still and swell toward their fuse before exploding, and zombies/spiders melee within a reach derived from their width. Returning `false` tells the caller the mob was removed.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Spawning tick entry point",
+          "lineRange": [
+            331,
+            337
+          ],
+          "explanation": "`tickHostileSpawning` is the hook the Simulation calls each tick; it throttles attempts to every `SPAWN.every` ticks and makes one attempt per living player. The trailing re-export of `CHUNK_SIZE` is just a convenience passthrough.",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "src/core/itemEntity.js": {
+      "overview": "Dropped item stacks lying in the world, modelled on MC's ItemEntity: creation, block-drop popping, per-tick physics, stack merging, and player pickup. These are plain data objects owned by the Simulation, which calls the functions here each tick, and the renderer later draws them. Tour step 9 covers it together with mobs as the other kind of simulated entity.",
+      "sections": [
+        {
+          "title": "Constants from MC ItemEntity",
+          "lineRange": [
+            1,
+            23
+          ],
+          "explanation": "The frozen `ITEM` table collects every number used by item physics, each annotated with its MC origin: 0.25-block size, gravity 0.04, drag 0.98, water drag and lift, the 10-tick pickup delay for block drops, a 6000-tick lifetime, and the merge/pickup inflation radii. Keeping them in one table makes the behaviour easy to test against reference values.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Creating and popping items",
+          "lineRange": [
+            25,
+            55
+          ],
+          "explanation": "`createItemEntity` returns a plain object with current and previous position (for render interpolation), velocity, age and a random `bobOffset` that only the renderer uses. `popResource` mirrors MC's `Block.popResource`: the item appears near the block centre with a small random offset, a slight upward kick and the block-drop pickup delay. `itemBox` builds the item's AABB with its origin at the bottom centre.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Per-tick item physics",
+          "lineRange": [
+            57,
+            99
+          ],
+          "explanation": "`tickItem` applies water drag and buoyant lift or gravity, then uses the same `collideBox` sweep as the player so items collide with blocks consistently. If an item ends up embedded (a block placed on it) it is simply moved to the top of that block, a simplified stand-in for MC's `moveTowardsClosestSpace`. Ground friction comes from the block below, and the comment explains why MC's bounce term can be skipped. The boolean return lets the caller remove expired or fallen items.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Merging nearby stacks",
+          "lineRange": [
+            101,
+            125
+          ],
+          "explanation": "`mergeItems` follows MC's `mergeWithNeighbours`: stacks that moved between blocks check every 2 ticks, resting ones every 40, which keeps the O(n^2) scan cheap. The larger stack absorbs as much of the smaller as fits, takes the longer pickup delay and the younger age, and deleted entries are skipped via `items.has` checks since the map changes mid-loop.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Player pickup",
+          "lineRange": [
+            127,
+            143
+          ],
+          "explanation": "`pickUpItems` inflates the player's box by MC's pickup reach and transfers any touching, pickup-ready item into the inventory with `addItem`, preferring the selected slot. Partial pickups leave the remainder in the world. It emits an `itemPickup` event so clients can play sound and animation without the core knowing about either.",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "src/render/renderer.js": {
+      "overview": "WorldRenderer, the Three.js view of a Simulation. It owns the scene, camera and materials, turns chunk data into meshes on demand, composes the sub-renderers (sky, clouds, rain, mobs, items, particles, hand, player models), and every frame interpolates player state between ticks to place the camera. It only reads simulation state, never writes it, which is the key point of tour step 10.",
+      "sections": [
+        {
+          "title": "Imports and visual constants",
+          "lineRange": [
+            1,
+            42
+          ],
+          "explanation": "The imports show the renderer depending on core read-only helpers (raycast, daytime, weather, interaction) plus every render sub-module. Colour constants for sky, horizon, dusk glow and underwater fog are defined once, and `MESH_BUDGET_MS` caps how long per frame is spent rebuilding chunks. `canvasTexture` configures nearest-neighbour filtering without mipmaps so 16x16 pixel art stays crisp.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Constructor: scene and materials",
+          "lineRange": [
+            44,
+            98
+          ],
+          "explanation": "The constructor sizes fog and the camera far plane from `sim.loadRadius` so unloaded terrain fades out. It builds the procedural texture atlas once and creates three materials matching the mesher's passes: opaque, cutout (alpha test, double-sided for plants and leaves) and translucent (no depth write). It subscribes to world events, marks all loaded chunks dirty, and instantiates each sub-renderer. Lights only affect Lambert-shaded models because blocks bake their shading into vertex colours, and `autoClear` is off so the hand can be drawn as a second pass.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Dirty tracking and chunk meshes",
+          "lineRange": [
+            100,
+            177
+          ],
+          "explanation": "World events drive a dirty set: loading a chunk dirties it and its neighbours, unloading disposes geometry, and a block change on a chunk border also dirties the adjacent chunk because faces and ambient occlusion depend on neighbours. `buildChunk` converts the mesher's typed arrays into one BufferGeometry per pass, with translucent drawn later via `renderOrder`. `rebuildDirty` sorts dirty chunks by distance and stops at the time budget, except that urgent edits within two chunks of the player are always rebuilt the same frame.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Block highlight and crack overlay",
+          "lineRange": [
+            179,
+            200
+          ],
+          "explanation": "The targeted block gets a slightly oversized wireframe box, and mining progress is shown with a second slightly larger box textured with one of ten crack canvases. Polygon offset and disabled depth writes keep the crack overlay from z-fighting with the block surface.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Resize, camera modes, wall clipping",
+          "lineRange": [
+            202,
+            229
+          ],
+          "explanation": "`resize` keeps both the world and hand cameras' aspect ratios in sync. `cycleCamera` steps through MC's three camera types for F5. `maxZoom` copies MC's `Camera.getMaxZoom`: eight rays are cast from the corners of a small cube around the eye so the third-person camera stops just before walls instead of clipping through them.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Player model management",
+          "lineRange": [
+            231,
+            277
+          ],
+          "explanation": "`updatePlayerModels` lazily creates a PlayerModel per player, recreating it if the player's colour index changes, and removes models of players that left. The local player's model is only visible in third person, and uses the input controller's fresher yaw/pitch rather than the last tick's. Positions and walk animation values are interpolated with `alpha` like everything else.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Frame camera: bob, tilt, FOV",
+          "lineRange": [
+            279,
+            332
+          ],
+          "explanation": "`render` interpolates the player position between ticks using `alpha` and smooths eye height with an exponential filter so crouching eases in. View bobbing, a hurt roll, and the death tilt are layered onto the camera, then third-person modes pull the camera back or around using `maxZoom`. The FOV widens by MC's modifiers for flying and sprinting, eased over time and only updating the projection matrix when it actually changes.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Lighting, sky colour and fog",
+          "lineRange": [
+            334,
+            375
+          ],
+          "explanation": "Day/night is applied without real lighting: the sky light factor (darkened further by rain) multiplies the colour of every block material, particles, item entities and the model lights, and this only runs when the value changes. Zenith and horizon colours are lerped by the day mix, a dusk glow is added when the sun is near the horizon, and rain greys them out. Underwater swaps in a short blue fog. The computed colours are then passed to the sky, rain and cloud renderers.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Targets, entities, and draw passes",
+          "lineRange": [
+            377,
+            411
+          ],
+          "explanation": "The highlight ray is recomputed every frame from the current view so it never lags behind the mouse. Entities are updated from `sim.items`, `sim.mobs` and `sim.projectiles`, then the world is drawn. In first person the hand is rendered in a second pass after `clearDepth`, so the held item never clips into blocks. `stats` exposes mesh and draw-call counts for the F3 debug panel.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "src/render/mesher.js": {
+      "overview": "A pure function that converts one chunk of block ids into vertex buffers for three render passes. It performs face culling against neighbours, bakes directional shading, ambient occlusion and a simple sky-exposure shadow into vertex colours, and emits cross-shaped quads for plants. The renderer (tour step 10) wraps the returned typed arrays in Three.js geometry, so this file has no Three.js dependency.",
+      "sections": [
+        {
+          "title": "Shading model and face table",
+          "lineRange": [
+            1,
+            26
+          ],
+          "explanation": "The header comment documents the three shading factors baked into vertex colours. `FACES` lists each of the six directions with its normal, which atlas tile (top, side or bottom) it uses, a directional shade, and its four corners ordered counter-clockwise from outside. `AO_LEVELS` maps 0-3 unoccluded neighbours to a brightness, and `SHADOW` darkens faces the sky cannot reach.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Per-block lookup tables",
+          "lineRange": [
+            28,
+            33
+          ],
+          "explanation": "Two `Uint8Array`s indexed by block id are precomputed at module load: whether a block is opaque, and which pass it belongs to (none for air, translucent for liquids and ice, opaque, otherwise cutout). This avoids object lookups in the hot inner loop.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Buffers accumulator",
+          "lineRange": [
+            35,
+            60
+          ],
+          "explanation": "`Buffers` collects positions, UVs, greyscale vertex colours and indices for quads. The `flip` flag chooses which diagonal splits the quad, which avoids the classic anisotropic artifact when ambient occlusion values differ across corners. `build` returns typed arrays and switches to 32-bit indices only when more than 65535 vertices are present.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Cross-shaped plant quads",
+          "lineRange": [
+            62,
+            75
+          ],
+          "explanation": "Plants are drawn as two intersecting diagonal planes. A hash of the world x/z coordinates produces a stable per-block offset, like MC's `BlockBehaviour.OffsetType`, so fields of grass and flowers don't look aligned to a grid and the offset never changes between rebuilds.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Padded neighbour gathering",
+          "lineRange": [
+            77,
+            93
+          ],
+          "explanation": "`gatherBlocks` copies the chunk plus a one-block border from neighbouring chunks into a flat padded array. Interior blocks are read straight from the chunk's array, and only border cells go through `world.getBlock`. Afterwards every face and AO lookup is a plain array index, even at chunk edges.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Sky map and UV cache",
+          "lineRange": [
+            95,
+            127
+          ],
+          "explanation": "`meshChunk` first records the highest opaque-or-water block for every padded column, so `lit` can test sky exposure with a single comparison. Below-world reads return a solid id and above-world reads return air. UV rectangles for each block/face combination are cached because atlas lookups would otherwise repeat for every face.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Face emission with culling and AO",
+          "lineRange": [
+            129,
+            176
+          ],
+          "explanation": "The main loop routes plants to `crossQuads` and otherwise considers each face. Faces against opaque neighbours are culled, as are faces between identical non-leaf blocks (no inner faces inside water, glass or ice), and water hides faces touching anything that is not air. Top surfaces of water are lowered by 0.1. For non-translucent blocks, each corner's AO uses the classic side1/side2/corner rule where two occluding sides force full darkness. The quad diagonal is flipped based on corner brightness, and the three pass buffers are returned.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "src/render/textures.js": {
+      "overview": "Procedural pixel-art generation for the whole game: every 16x16 block tile is drawn by seeded code into a single atlas canvas, alongside crack overlays, tool and material icons, and the 9x9 heart/food status icons. Because tiles are seeded from their names, the art is identical on every run and no image files are shipped. Tour step 10 uses it as the source of the atlas and `BLOCK_FACES` mapping consumed by the mesher and renderer.",
+      "sections": [
+        {
+          "title": "Pixel buffer helper",
+          "lineRange": [
+            1,
+            35
+          ],
+          "explanation": "`TILE` and `ATLAS_TILES` define a 128x128 atlas of 16x16 tiles. `Pixels` is a tiny RGBA buffer with bounds-checked `set`, `get` and a `fill` callback, producing data that can go straight into `ImageData`. `shade` and `mixc` are colour utilities used by every drawing routine.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Drawing primitives and palette",
+          "lineRange": [
+            37,
+            88
+          ],
+          "explanation": "`speckle` gives a base colour per-pixel brightness noise and `blobs` scatters small discs of a darker or lighter colour, which together make most natural textures. `PALETTE` keeps the shared base colours, and `flower` builds a stem with a bloom whose shape depends on a style (`round`, `cup` or star).",
+          "tourOrder": 10
+        },
+        {
+          "title": "Tile recipes",
+          "lineRange": [
+            90,
+            193
+          ],
+          "explanation": "`TILES` maps each tile name to a function of a seeded RNG that returns a `Pixels`. Recipes compose the primitives, for example `grass_side` reuses the dirt tile and paints a ragged grass fringe on top, and the ice tile uses partial alpha for translucency. Insertion order matters because it determines each tile's slot in the atlas.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Block-to-tile face mapping",
+          "lineRange": [
+            195,
+            218
+          ],
+          "explanation": "`BLOCK_FACES` lists the tile names each block uses for [top, side, bottom]. The mesher's `FACES` table indexes this triple via its `tex` field, and the first-person hand uses it to texture the held block cube.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Atlas construction",
+          "lineRange": [
+            220,
+            258
+          ],
+          "explanation": "`buildAtlas` draws each tile with an RNG seeded from `hashString(name)`, so output is deterministic and stable when unrelated tiles are added. It returns the canvas plus `uv(name)`, which converts slot coordinates into Three.js texture space (v pointing up) with a tiny inset to prevent bleeding from neighbouring tiles, and `tileCanvas(name)` for extracting a single tile as an icon.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Crack overlay stages",
+          "lineRange": [
+            260,
+            286
+          ],
+          "explanation": "Forty random crack polylines are generated once from a fixed seed, and stage N draws the first `3 + 4N` of them. Because the lines are shared, each of the ten stages contains all of the previous stage's cracks, so mining looks like cracks spreading rather than flickering.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Tool and material icons",
+          "lineRange": [
+            288,
+            350
+          ],
+          "explanation": "`drawToolIcon` draws a diagonal handle and a type-specific head for pickaxe, shovel and axe. `drawMaterialIcon` uses a noisy elliptical `lump` helper with highlight and shadow tones for items like coal, raw iron and apples, with a few hand-drawn cases. Unknown item names fall back to bright magenta so a missing icon is obvious.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Status bar icons",
+          "lineRange": [
+            352,
+            408
+          ],
+          "explanation": "Hearts and food buns are defined as ASCII 9x9 masks and rendered in full, half and empty variants, where half fills only the left part and empty draws just the outline colour. The HUD draws these into its health and food bars. `mixc` is re-exported for other modules.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "src/render/sky.js": {
+      "overview": "SkyRenderer draws the gradient sky dome, sun, phased moon and star field. Motion comes from the core day timeline (`sunAngle`, `starBrightness`, `moonPhase`) while all artwork is generated in code. The whole group follows the camera so the sky appears infinitely far away. It is one of the atmosphere sub-renderers covered by tour step 11 and receives its colours from WorldRenderer.",
+      "sections": [
+        {
+          "title": "Setup and texture helper",
+          "lineRange": [
+            1,
+            19
+          ],
+          "explanation": "`SKY_RADIUS` is chosen to sit inside the camera's far plane, and sky objects are drawn first so terrain covers them. `canvasTexture` is the same nearest-filter, sRGB helper used elsewhere for pixel art.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Procedural sun and moon art",
+          "lineRange": [
+            21,
+            71
+          ],
+          "explanation": "`drawSun` paints concentric bands by distance from the centre: an opaque yellow core and rim, then two translucent halo rings. `drawMoon` renders one of eight phases by subtracting a shifted \"shadow\" disc from the moon disc, which naturally produces gibbous and crescent shapes. The shadow side switches between waxing and waning, and seeded craters add texture.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Gradient dome shaders",
+          "lineRange": [
+            73,
+            99
+          ],
+          "explanation": "The dome uses a small custom ShaderMaterial. The fragment shader blends from horizon to zenith colour by view elevation, darkens slightly below the horizon, and adds a warm glow concentrated near the horizon in the sun's horizontal direction. Including `colorspace_fragment` keeps the output consistent with Three.js colour management.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Constructing dome, sun, moon, stars",
+          "lineRange": [
+            101,
+            160
+          ],
+          "explanation": "A camera-following group holds the back-faced dome and a `rotor` group that rotates about the z axis with the sun angle. The sun and moon are placed on opposite poles of the rotor so a single rotation moves both, and normal blending keeps the sun yellow. Stars are 900 uniformly distributed points with fixed screen-space size. All sky meshes disable fog and depth writes and use negative `renderOrder` so they draw before terrain.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Per-frame update",
+          "lineRange": [
+            162,
+            193
+          ],
+          "explanation": "`update` copies the dome colours computed by WorldRenderer into the uniforms, recentres the group on the camera, and rotates the rotor to the current sun angle. Rain fades the sun and moon and hides the stars. The moon texture is swapped only when the phase changes, and the whole group is hidden underwater.",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "src/render/clouds.js": {
+      "overview": "CloudRenderer draws a single flat layer of blocky clouds at a fixed height that drifts along +X at MC's cloud speed. The pattern is seeded fractal noise thresholded into a tiling texture, and because the drift is computed from shared game time every player sees the same clouds in the same places. Part of the atmosphere layer in tour step 11.",
+      "sections": [
+        {
+          "title": "Constants and tiling pattern",
+          "lineRange": [
+            1,
+            31
+          ],
+          "explanation": "`CLOUD_HEIGHT` is scaled down from MC's value to suit this world height, and `CLOUD_DRIFT` matches MC's 0.03 blocks per tick. `cloudCanvas` samples 3D fBm on a torus (cos/sin of both texture axes), a standard trick for producing a pattern that tiles seamlessly. Thresholding the noise into fully opaque or empty pixels creates the blocky look once the texture is magnified with nearest filtering.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Cloud plane setup",
+          "lineRange": [
+            33,
+            49
+          ],
+          "explanation": "The texture repeats in both directions and stretches over one horizontal plane covering `GRID * CELL` blocks, so each texture pixel becomes an 8x8-block cloud cell. The material is translucent, double-sided so it is visible from above, and uses fog so distant clouds blend into the sky.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Drift and weather tint",
+          "lineRange": [
+            51,
+            69
+          ],
+          "explanation": "The mesh follows the camera horizontally, while the texture offset is computed from camera position minus drift. This keeps clouds fixed in world space while drifting with time, so moving the plane does not move the clouds. Brightness follows sky light with a night floor, and rain makes clouds darker, slightly bluer and more opaque.",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "src/render/rain.js": {
+      "overview": "RainRenderer draws rain as short line segments falling in a box around the camera. Each drop stops at the first opaque, solid or water block in its column, so roofs and caves stay dry. The number of active drops scales with the simulation's rain level. Covered by tour step 11 as part of the weather visuals.",
+      "sections": [
+        {
+          "title": "Constants and geometry setup",
+          "lineRange": [
+            1,
+            26
+          ],
+          "explanation": "A fixed pool of 1400 drops is allocated once, with a Float32Array holding two endpoints per drop for a `LineSegments` geometry marked as dynamic. Frustum culling is disabled because the geometry's bounds change every frame, and a per-frame column cache (`tops`) is created.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Column height lookup and respawn",
+          "lineRange": [
+            28,
+            48
+          ],
+          "explanation": "`top` scans a column downward for the first blocking block and caches the result for the current frame, since many drops share columns. `respawn` places a drop at a random spot within `RADIUS` of the camera, records its floor, and either starts it above the camera (normal respawn) or anywhere in a vertical band (initial fill) so rain doesn't start as one visible sheet.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Per-frame animation",
+          "lineRange": [
+            50,
+            72
+          ],
+          "explanation": "`update` clears the column cache, derives the active drop count from `rainLevel`, and hides inactive drops by moving them far below the world rather than resizing buffers. Drops that drift outside the radius as the camera moves are respawned, fall by a dt-scaled step, and respawn on reaching their floor. Covered columns are hidden the same way, and the attribute is flagged for upload.",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "src/render/mobs.js": {
+      "overview": "MobRenderer and the box-built models for every mob type: passive animals (pig, cow, sheep, chicken), original-design hostiles standing in for zombie, skeleton, spider and creeper, and skeleton arrows. Models are Three.js groups with pivots for limbs, posed each frame from interpolated simulation state. Tour step 11 covers it as the render side of the mob simulation from step 9.",
+      "sections": [
+        {
+          "title": "Box helper with material cache",
+          "lineRange": [
+            1,
+            12
+          ],
+          "explanation": "`box` creates a Lambert-shaded cube mesh and caches one material per colour in the provided map. Sharing materials keeps draw state small, and which map is passed in decides whether models share materials or own them, which matters later for the hurt flash.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Pig model",
+          "lineRange": [
+            14,
+            69
+          ],
+          "explanation": "The pig assembles body, head parts, ears and tail from boxes, with each leg placed under a pivot group at the hip so rotating the pivot swings the leg naturally. It has its own `update` using MC's quadruped walk cycle `cos(pos * 0.6662) * 1.4 * speed`, but MobRenderer actually poses all models through the shared `poseModel` function below.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Cow, sheep and chicken",
+          "lineRange": [
+            71,
+            182
+          ],
+          "explanation": "`makeLegs` factors out the four-legged pivot setup used by the cow and sheep. The chicken builds two legs and two wing pivots by hand. All animal models accept the shared material map, so animals of the same kind reuse materials.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Biped helper for hostiles",
+          "lineRange": [
+            184,
+            217
+          ],
+          "explanation": "`biped` builds a humanoid from size and colour parameters, with leg pivots at the hips and arm pivots at the shoulders, and returns the parts so models can attach details. As the section comment notes, each hostile creates its own material map so it can flash red independently when hurt.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Hostile models",
+          "lineRange": [
+            219,
+            346
+          ],
+          "explanation": "The hostile designs are original. The Shambler (zombie role) and Archer (skeleton role, with a bow attached to one arm) are bipeds with `armsForward`. The Crawler (spider role) has eight angled two-segment legs, and the Fuse Beetle (creeper role) keeps its shell in a separate group with a glowing `fuse` strip so the shell can swell. `ArrowModel` is a simple shaft, tip and fletching.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Model registry and posing",
+          "lineRange": [
+            348,
+            402
+          ],
+          "explanation": "`MODELS` maps simulation mob types to model classes. `poseModel` interpolates position, sets yaw, and chooses a leg pattern by leg count: diagonal pairs for quadrupeds, alternating half-swings for six and eight legs, and alternating for bipeds and chickens. Bipeds swing their arms and add a chop on attack via `swingTime`, the beetle's fuse pulses and its shell grows with `swell`, emissive colour drives the red hurt flash and the white pre-explosion flash, and chickens flap their wings while falling.",
+          "tourOrder": 11
+        },
+        {
+          "title": "MobRenderer lifecycle",
+          "lineRange": [
+            404,
+            450
+          ],
+          "explanation": "MobRenderer keeps maps from simulation ids to models and reconciles them every frame: models whose mob or projectile no longer exists are removed, new ids get a model, and everything is posed. Arrows are oriented with `lookAt` along their velocity. Animal constructors use the shared `this.mats`, while hostile constructors ignore it and build their own.",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "src/render/hand.js": {
+      "overview": "HandRenderer draws the first-person view model: Rover's bare forearm when the selected slot is empty, a textured mini block for block items, or a flat icon plate for tools and materials. It lives in its own scene and fixed-FOV camera and is rendered after the world with a cleared depth buffer, like MC's ItemInHandRenderer, so it never clips into terrain. Part of tour step 11's entity and overlay rendering.",
+      "sections": [
+        {
+          "title": "Separate scene and camera",
+          "lineRange": [
+            1,
+            36
+          ],
+          "explanation": "The hand uses a dedicated scene, its own lights, and a perspective camera at a fixed 70-degree FOV that does not widen when sprinting or flying, matching MC. An animated `pivot` group holds the current mesh, and `equip` tracks the lowered or raised state used for the slot-switch dip. `setAspect` is called from WorldRenderer's resize.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Building the held mesh",
+          "lineRange": [
+            38,
+            82
+          ],
+          "explanation": "`build` rebuilds the pivot contents for the held item. An empty slot produces a forearm, hand and suit cuff positioned as in MC's `renderPlayerArm`. A full-cube block gets a small box whose per-face UVs are remapped into the atlas rectangles from `BLOCK_FACES`. Everything else, including cross-shaped plants, is shown as a double-sided plane textured with the item's icon.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Swing, equip and lighting",
+          "lineRange": [
+            84,
+            119
+          ],
+          "explanation": "`update` rebuilds only when the held item changes and triggers an equip dip when the slot changes. Swing progress comes from the core `swingProgress`, and the bare arm follows MC's documented sine-based offsets and rotations (scaled down), while held items use a simpler swing. The world renderer's view-bob offset is added so the hand moves with the camera, and light intensity follows the sky light factor so the hand darkens at night.",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "src/client/input.js": {
+      "overview": "InputController turns keyboard and mouse events into per-tick input snapshots for the simulation. It supports pointer-lock play and a drag-to-look fallback when the browser refuses the lock, handles menu and chat states, and latches short clicks and taps so they are not lost between ticks. Tour step 12 presents it as the browser client's bridge from DOM events into the headless core.",
+      "sections": [
+        {
+          "title": "Design notes and constants",
+          "lineRange": [
+            1,
+            18
+          ],
+          "explanation": "The header comment explains the two control modes, `locked` and `drag`, and the latching approach borrowed from MC's `KeyMapping.consumeClick`. Constants set look sensitivities, the drag threshold, the hold-to-mine delay, and a cooldown that works around Chrome refusing to re-lock the pointer for about a second after Esc.",
+          "tourOrder": 12
+        },
+        {
+          "title": "State and event wiring",
+          "lineRange": [
+            20,
+            63
+          ],
+          "explanation": "The controller tracks held keys and buttons, latched one-shot presses, view angles, the hotbar slot and the current mode. It listens on `document` for mouse, wheel and key events and on pointer-lock change and error, and calls `release` on window blur so keys don't stay stuck. `handlers` is a callback bag the app fills in for toggles such as debug, perspective, inventory and chat, which keeps this class free of game logic.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Starting play and pointer lock",
+          "lineRange": [
+            65,
+            170
+          ],
+          "explanation": "`start` requests pointer lock from a user gesture, with a 700 ms timeout in case the browser neither locks nor errors, and delays the request if Esc was pressed recently. A failed lock falls back to `drag` mode. `openMenu`/`closeMenu` release the mouse for the inventory without showing the pause screen, and only re-lock when closed with E, since Esc does not count as a user gesture. `setMode` and `setTyping` always call `release` to clear held input on transitions.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Mouse look and clicks",
+          "lineRange": [
+            172,
+            231
+          ],
+          "explanation": "`turn` applies yaw and pitch deltas and clamps pitch just short of straight up or down. In locked mode, mouse movement turns the view and left/right presses set held buttons plus latches. In drag mode a left press is ambiguous, so the code waits: moving more than 5 px makes it a look-drag, holding still for 150 ms starts mining, and releasing quickly latches a single attack.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Keyboard shortcuts",
+          "lineRange": [
+            233,
+            288
+          ],
+          "explanation": "While a menu is open only Esc/E (close) and digit keys (menu shortcuts) are handled. During play, E, Q, T and /, F5, F3, G, M and B call handlers, with `preventDefault` stopping browser actions like F5 reload or typing the chat key into the field. Digit keys select hotbar slots, and fresh W and Space presses are latched so a tap shorter than a tick still moves or jumps.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Sampling a tick's input",
+          "lineRange": [
+            290,
+            309
+          ],
+          "explanation": "`sample` is called once per simulation tick and builds the plain input object the core player code expects: forward/strafe axes, jump, sneak, sprint, attack and use, plus the current yaw, pitch and slot. Latched presses are ORed with held state and then cleared, which guarantees every click is seen by exactly one tick.",
+          "tourOrder": 12
+        }
+      ]
+    },
+    "src/client/hud.js": {
+      "overview": "Hud manages the DOM overlay on top of the 3D canvas: hotbar slots with item icons and counts, health and food bars, hurt flash, death, loading and pause screens, item-name toasts, and the F3 debug panel. It reads player, simulation and renderer state each frame and avoids unnecessary DOM work by redrawing only when cached keys change. Tour step 12 groups it with the other browser-only client systems.",
+      "sections": [
+        {
+          "title": "Element lookup and bar setup",
+          "lineRange": [
+            1,
+            56
+          ],
+          "explanation": "The constructor collects overlay elements by id from index.html, generates the status icons from textures.js, and creates canvases for the hearts and food bars, one per 2 points of `HEALTH.max` and `FOOD.max`. Hotbar slot divs are created once. Cache keys (`statusKey`, `hotbarKey`) and FPS counters are initialised here.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Status bars and hurt flash",
+          "lineRange": [
+            58,
+            83
+          ],
+          "explanation": "`fillBar` maps a 0-20 value onto ten icons using full, half and empty variants, optionally right-to-left. `renderStatus` shows the bars only in survival, toggles the death screen, and fades a red hurt overlay for 10 ticks after damage. Bars are redrawn only when the rounded health or food value changes, and food fills from the right like MC.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Hotbar rendering",
+          "lineRange": [
+            85,
+            106
+          ],
+          "explanation": "`renderHotbar` builds a string key from the first nine slots and the game mode and returns early if nothing changed. Otherwise it repopulates each slot with a copy of the item's icon canvas, since a canvas element can only be in one place in the DOM, and adds a count badge outside creative mode.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Pause, toast and hint helpers",
+          "lineRange": [
+            108,
+            122
+          ],
+          "explanation": "Small helpers toggle the pause overlay, show a temporary label above the hotbar for 1.5 seconds, and set or hide a hint line. They are the HUD's public API for the rest of the client.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Per-frame update and debug panel",
+          "lineRange": [
+            124,
+            176
+          ],
+          "explanation": "`update` refreshes the hotbar and status, highlights the selected slot and toasts the item name on change, fades the toast, toggles the underwater tint, and shows mode and mute indicators. FPS is measured over 500 ms windows. When F3 debug is on it prints a detailed text dump: time of day and moon phase, position and chunk, facing, velocity, physics flags, health and food internals, target block, mining progress, weather, mob count, and renderer statistics from `renderer.stats()`.",
+          "tourOrder": 12
+        }
+      ]
+    },
+    "src/client/inventoryScreen.js": {
+      "overview": "The inventory screen opened with E. It is a DOM overlay that holds no game state of its own: every click becomes an action object passed to `sim.inventoryAction`, and the screen redraws from the player's inventory, cursor and mode. Because it talks only to the Simulation interface, it works the same in single-player and against the networked `RemoteSim`. It is one of the browser client systems covered in tour step 12.",
+      "sections": [
+        {
+          "title": "Imports and label helper",
+          "lineRange": [
+            1,
+            7
+          ],
+          "explanation": "The header comment states the core design rule: the screen is a thin view and the simulation applies every change (via `core/inventoryActions.js`). It imports the item registry and the inventory sizes from `core/`, so slot counts are never hard-coded here. `label` turns ids like `oak_planks` into readable tooltip text by replacing underscores with spaces.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Building the slot DOM",
+          "lineRange": [
+            9,
+            55
+          ],
+          "explanation": "The constructor grabs the overlay elements and creates one `.inv-slot` div per inventory index, storing the index in `data-slot`. Main slots (HOTBAR_SIZE to INVENTORY_SIZE) go in the main grid and slots 0 to HOTBAR_SIZE-1 go in the hotbar row, so the DOM order mirrors the on-screen layout while `slotEls` stays indexed by inventory slot. The creative palette gets one entry per item in `ITEMS` (tagged with `data-item`) plus a trash slot. Only three listeners are attached, on the root, and clicks are resolved by delegation with `closest('.inv-slot')`.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Actions, icons and player lookup",
+          "lineRange": [
+            57,
+            74
+          ],
+          "explanation": "`act` is the single path for any change: it forwards the action to the simulation and immediately re-renders. `iconEl` copies a pre-rendered icon canvas from the icon cache into a new canvas, because a canvas element can only live in one place in the DOM. The `player` getter re-reads the player from `sim.players` each time instead of caching it, so respawns or network updates that replace the object are picked up.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Opening, closing and hotbar swaps",
+          "lineRange": [
+            76,
+            99
+          ],
+          "explanation": "`open` refuses to show the screen for a dead or missing player and tells the input module to release pointer lock via `openMenu`. `close` sends a `close` action so the simulation can deal with whatever is held on the cursor, then hands control back to input; the `resumeWithLock` flag distinguishes closing with E (where a key press can re-capture the mouse) from forced closes. `swapHovered` implements the number-key shortcut that swaps the hovered slot with a hotbar slot.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Mouse input translation",
+          "lineRange": [
+            101,
+            125
+          ],
+          "explanation": "`onMouseDown` maps the right button to `button: 1` and left to `0`, then classifies the target: trash, creative palette item, a real slot (with shift state for quick-move), or a click outside the panel, which throws the held stack. Clicking empty space inside the panel deliberately does nothing. `onMouseMove` makes the held-stack element follow the cursor and shows a tooltip for the hovered item, but hides it while something is held, which matches the usual behaviour of the inventory screen.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Change-keyed rendering",
+          "lineRange": [
+            127,
+            157
+          ],
+          "explanation": "`fill` draws an item icon and, for stacks above one, a count badge. `render` is designed to be called every frame: it builds a JSON key from inventory, cursor, mode and selected slot, and returns early if nothing changed, avoiding DOM churn. If the player died while the screen was open it closes itself without re-locking the pointer. The creative palette is only visible in creative mode.",
+          "tourOrder": 12
+        }
+      ]
+    },
+    "src/client/audio.js": {
+      "overview": "The SoundEngine synthesizes every sound effect at play time with the Web Audio API; there are no audio files. Sounds are built from filtered white-noise grains plus optional tones, shaped per material and per action, and positioned with distance attenuation and stereo panning. The module only listens to simulation events, so remote players' actions produce sounds the same way local ones do. It belongs to the browser client systems of tour step 12.",
+      "sections": [
+        {
+          "title": "Limits and material table",
+          "lineRange": [
+            1,
+            23
+          ],
+          "explanation": "`MAX_VOICES` caps simultaneous sounds and `HEARING_RANGE` (24 blocks) drops sounds that are too far away. `MATERIALS` describes each block sound type: a filter type and frequency over noise, how many grains, their duration and spread, and an optional pitched `tone` body (stone and wood knock) or `pings` (glass). Block definitions name one of these materials through their `sound` field.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Action scaling table",
+          "lineRange": [
+            25,
+            33
+          ],
+          "explanation": "`ACTIONS` multiplies a material's settings for each kind of event: footsteps are quiet and short, breaking is loud with many grains, landing is lower-pitched (`rate: 0.75`). Splitting material from action keeps the table small: 7 materials times 6 actions give 42 distinct sounds from 13 entries.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Context setup and global state",
+          "lineRange": [
+            35,
+            102
+          ],
+          "explanation": "The AudioContext is created lazily in `unlock`, which must be called from a user gesture because browsers block audio until then. The graph is master gain, then a lowpass `muffle` filter (closed to 700 Hz underwater by `setUnderwater`), then the speakers. One second of white noise is generated once and reused by every grain. Mute state is persisted in localStorage inside try/catch so blocked storage is harmless. `setRain` lazily creates a looping noise source and smoothly adjusts its level and filter when the player is under a roof, and `setListener` stores the listener pose for spatialization.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Spatial attenuation and panning",
+          "lineRange": [
+            104,
+            113
+          ],
+          "explanation": "`spatial` returns null beyond hearing range, otherwise a gain that falls with distance and reaches zero at the edge of range. The pan value is the dot product of the direction to the sound with the listener's right vector derived from yaw, scaled to 0.8 so sounds are never fully one-sided. Very close sounds are centered to avoid jitter. Without a listener pose it returns full gain and center pan.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Granular material sounds",
+          "lineRange": [
+            115,
+            194
+          ],
+          "explanation": "`play` builds one voice: an output gain and stereo panner, then several noise grains, each with its own random offset into the noise buffer, filter frequency jitter and a fast exponential attack and decay envelope. Exponential ramps start from 0.0001 because they cannot target zero. A material `tone` adds a short oscillator with a downward pitch blip, and glass adds bright random-frequency pings on break or place. Random pitch variation of plus or minus 10 percent keeps repeated sounds from sounding identical. The voice counter is released with a timeout after the last scheduled node ends, which also disconnects the graph for garbage collection.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Tone sweeps and pickup pop",
+          "lineRange": [
+            196,
+            245
+          ],
+          "explanation": "`playTone` is a general pitch sweep from `f0` to `f1` through a lowpass filter, used for hurt grunts, deaths, eating, explosions and mob sounds. `playPickup` is a short rising sine pop with a random pitch from the difference of two random numbers, which favours values near 1. Both share the same mute, voice-limit and spatial checks as `play`.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Event dispatcher",
+          "lineRange": [
+            247,
+            315
+          ],
+          "explanation": "`handleEvents` maps each simulation event type to a sound. Movement events look up the player by id and use the material of the block underneath; block events use the block centre as the source position. Landing volume grows with fall distance and is skipped for short falls. Some sounds are composed from others, for example the hurt sound layers a tone with a gravel thud, and the creeper-like hiss and explosion schedule several plays with `setTimeout`. Unknown event types fall through silently.",
+          "tourOrder": 12
+        }
+      ]
+    },
+    "src/client/save.js": {
+      "overview": "Single-player persistence in the browser's localStorage, keyed by world seed. It stores the list of block edits (not whole chunks, since terrain is regenerated from the seed), the time of day and the player's position, view and stats. Every storage access is wrapped in try/catch so the game works when storage is blocked. It is part of the client systems in tour step 12; the multiplayer host has its own file-based save in tools/server.mjs.",
+      "sections": [
+        {
+          "title": "Version and key",
+          "lineRange": [
+            1,
+            6
+          ],
+          "explanation": "The header makes clear this is a per-browser convenience with no network traffic. `VERSION` lets future format changes reject old saves cleanly, and `key(seed)` namespaces entries so different seeds keep separate worlds.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Loading and clearing",
+          "lineRange": [
+            8,
+            24
+          ],
+          "explanation": "`loadSave` returns null for missing data, unparseable JSON, a version mismatch or a missing `edits` array, so callers have only one failure case to handle. `clearSave` removes the entry and ignores storage errors.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Writing a save",
+          "lineRange": [
+            26,
+            46
+          ],
+          "explanation": "`writeSave` collects `sim.world.exportEdits()`, the day time and a snapshot of the player, combining physics state from the player with yaw and pitch from the separate `view` object. It returns a boolean instead of throwing so the UI can report failures such as private mode or a full quota. Saving only edits keeps the payload small, because the unedited world can always be regenerated from the seed.",
+          "tourOrder": 12
+        }
+      ]
+    },
+    "tools/server.mjs": {
+      "overview": "The LAN game host. A dependency-free Node script that serves the static web page over HTTP, accepts WebSocket connections on `/ws`, and runs the one authoritative `Simulation` at a fixed 20 Hz for every connected browser. It handles joining and leaving, routes client messages into the simulation, broadcasts per-tick state (splitting public and private player fields), and saves the world and players to disk. It is the centre of tour step 13 and is exercised end to end by test/multiplayer.test.js.",
+      "sections": [
+        {
+          "title": "Imports and protocol constants",
+          "lineRange": [
+            1,
+            33
+          ],
+          "explanation": "The host imports the same `core/` modules the browser uses, which is what makes a single authoritative simulation possible. `PROTOCOL_VERSION` must match the client's copy in src/client/net.js, otherwise the hello is rejected. `TYPES` is a small MIME map for static files, and `NAME_RE` restricts player names to 1 to 16 safe characters.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Field visibility lists",
+          "lineRange": [
+            35,
+            47
+          ],
+          "explanation": "Three explicit allow-lists decide what leaves the server: `PUBLIC_FIELDS` go to everyone, `PRIVATE_FIELDS` (inventory, health, food and so on) only to the owning player, and `SAVED_FIELDS` are persisted per player name. Using `pick` with allow-lists instead of sending whole objects prevents accidental leaks of internal state. `validInventory` guards against corrupt or tampered save data before it is loaded into a player.",
+          "tourOrder": 13
+        },
+        {
+          "title": "CLI argument parsing",
+          "lineRange": [
+            49,
+            59
+          ],
+          "explanation": "A tiny hand-rolled parser for `--lan`, `--fresh`, `--port` and `--seed`, with defaults of port 8080 and seed 12345. Keeping it this simple avoids any npm dependency for the host.",
+          "tourOrder": 13
+        },
+        {
+          "title": "World loading and atomic save",
+          "lineRange": [
+            61,
+            92
+          ],
+          "explanation": "`startServer` is exported so tests can start a host on port 0 with a temporary save directory. On start it creates the Simulation and, unless `--fresh`, restores block edits, day time, weather and saved players from `saves/world-<seed>.json`, falling back to a new world if the file is unreadable. `save` writes to a `.tmp` file and then renames it over the real file, an atomic replace that prevents a crash mid-write from corrupting the save.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Joining and leaving",
+          "lineRange": [
+            94,
+            151
+          ],
+          "explanation": "`joinPlayer` validates the requested name, appends a number on collision, creates a player marked `remote: true` with a palette colour, and restores saved fields by name, validating inventory and position. It loads chunks around the player synchronously, then sends a `welcome` with the seed, tick, all edits so far, the player's full public and private state and the other players' public state. `leave` saves the player's fields, removes them from the simulation and broadcasts a `left` message and a system chat line.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Client message routing",
+          "lineRange": [
+            153,
+            184
+          ],
+          "explanation": "`onMessage` is the only entry point for client input after the handshake. A `tick` movement report is copied field by field into `sim.queueClientTick` (so unexpected fields are dropped), and then validated in core/serverMove.js. Commands and chat are clamped to 256 characters; command results go only to the sender while chat is broadcast to everyone. Inventory actions and respawns are forwarded to the same simulation methods single-player uses.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Tick broadcast and fixed-rate loop",
+          "lineRange": [
+            186,
+            227
+          ],
+          "explanation": "Each `tick` steps the simulation, drains events and serializes items, players, mobs and projectiles once, then sends each client a `state` message with that shared snapshot plus its own private fields. `teleport` and `knockback` events are filtered so only the affected player receives them. Saves happen every 30 seconds. The loop schedules against an accumulated `next` deadline to correct timer drift and runs at most five catch-up ticks if the process falls behind, keeping the 20 Hz rate stable without a spiral of death.",
+          "tourOrder": 13
+        },
+        {
+          "title": "HTTP static server and WebSocket upgrade",
+          "lineRange": [
+            229,
+            271
+          ],
+          "explanation": "The HTTP handler decodes and normalizes the path, then refuses anything outside the project root (path traversal) and anything in the `saves` directory, returning 403. `Cache-Control: no-store` keeps browsers from serving stale modules during development. Upgrades are only accepted on `/ws` and go through `acceptUpgrade` from ws.mjs. The first message on a connection must be a `hello` with the right protocol version; otherwise the client gets an error and is disconnected.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Listening, shutdown and direct run",
+          "lineRange": [
+            273,
+            308
+          ],
+          "explanation": "The host binds to 127.0.0.1 by default and to 0.0.0.0 only with `--lan`, so a game is not exposed to the network by accident; in LAN mode it prints every non-internal IPv4 address to share. `stop` cancels the loop, closes clients, saves and closes the server, and the returned handle exposes `sim`, `save` and `clients` for tests. The bottom block runs the server only when the file is executed directly and saves on SIGINT or SIGTERM.",
+          "tourOrder": 13
+        }
+      ]
+    },
+    "tools/ws.mjs": {
+      "overview": "A minimal, dependency-free server-side WebSocket implementation (RFC 6455) used by the game host. It performs the HTTP upgrade handshake with an Origin check, parses masked client frames, reassembles fragmented text messages, answers ping and close frames, and enforces a 1 MiB message limit. It exposes an EventEmitter-based connection with `message` and `close` events and a `send` method. It supports the multiplayer transport in tour step 13.",
+      "sections": [
+        {
+          "title": "Constants",
+          "lineRange": [
+            1,
+            7
+          ],
+          "explanation": "`GUID` is the fixed string from RFC 6455 that is appended to the client key when computing the handshake accept value. `MAX_MESSAGE` limits a message to 1 MiB so a client cannot exhaust server memory with one huge frame.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Upgrade handshake with Origin check",
+          "lineRange": [
+            9,
+            35
+          ],
+          "explanation": "`acceptUpgrade` checks the Upgrade header, key and protocol version 13, and rejects anything else with a raw HTTP 400. It then requires the Origin header's host to equal the request's Host header, which blocks cross-site WebSocket hijacking: a page on another site cannot open a socket to the game host in your browser. The accept hash is SHA-1 of key plus GUID in base64, and `setNoDelay` disables Nagle's algorithm so small tick messages go out immediately.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Connection lifecycle",
+          "lineRange": [
+            37,
+            62
+          ],
+          "explanation": "`WsConnection` keeps a receive buffer and a list of pending fragments. Socket data is appended and then as many complete frames as possible are parsed in a loop, since one TCP chunk can hold several frames or only part of one. `finish` is idempotent so socket close and error events produce exactly one `close` event.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Frame parsing",
+          "lineRange": [
+            64,
+            91
+          ],
+          "explanation": "`parseFrame` decodes the FIN bit, opcode, mask bit and 7-, 16- or 64-bit payload length, returning null when not enough bytes have arrived yet. Unmasked client frames are a protocol error (close code 1002) and oversized frames fail with 1009 before the payload is buffered. The payload is copied and unmasked with the 4-byte XOR key, and the consumed bytes are sliced off the buffer.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Frame handling and failure",
+          "lineRange": [
+            93,
+            122
+          ],
+          "explanation": "Close frames are echoed and the socket ended; pings are answered with pongs; pongs are ignored. Text and continuation frames are accumulated, with the total size checked against the limit, and emitted as one UTF-8 string when FIN is set. Binary or unknown opcodes fail with 1003 because the game protocol is JSON text only. `fail` sends a close frame with the code and returns null so it can be used directly as a return value in `parseFrame`.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Writing frames and public API",
+          "lineRange": [
+            124,
+            149
+          ],
+          "explanation": "`writeFrame` builds an unmasked server frame header with the right length encoding (server-to-client frames must not be masked). `send` writes a text frame only while the connection is open, and `close` sends a normal-closure 1000 code before ending the socket.",
+          "tourOrder": 13
+        }
+      ]
+    },
+    "src/client/net.js": {
+      "overview": "The browser side of networked play. `connect` opens the WebSocket and waits for the host's welcome, and `RemoteSim` subclasses `Simulation` so the renderer, HUD, chat and inventory screen can use it unchanged. Your own player's physics run locally every tick for responsive movement and are reported to the host, while everything else (other players, mobs, items, blocks, your inventory and health, time and weather) comes from the host's state messages. It is the client half of the LAN architecture in tour step 13.",
+      "sections": [
+        {
+          "title": "Design notes and field lists",
+          "lineRange": [
+            1,
+            20
+          ],
+          "explanation": "The header comment summarises the model: local physics for self, host authority for everything else, and teleports that must be acknowledged. `OWN_MOVEMENT_EVENTS` lists movement sounds that are played from local physics, so the host's copies for your own player are skipped. `OWN_FROM_HOST` and `PUBLIC_FROM_HOST` name exactly which host fields overwrite the local player, mirroring the private and public lists in tools/server.mjs.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Connecting with a timeout",
+          "lineRange": [
+            22,
+            54
+          ],
+          "explanation": "`connect` wraps the WebSocket handshake in a Promise that resolves with the socket and the `welcome` message, or rejects on connection error, an `error` message such as a version mismatch, or a timeout (2 seconds by default). The temporary `onFirst` listener is removed after the welcome so RemoteSim can install its own handler. The quick timeout lets the page fall back to single-player when no host is running.",
+          "tourOrder": 13
+        },
+        {
+          "title": "RemoteSim construction",
+          "lineRange": [
+            56,
+            96
+          ],
+          "explanation": "The constructor calls the `Simulation` constructor with the host's seed, so terrain is generated locally and only edits from the welcome need to be applied. It records the self id, tick, day time and the teleport id to acknowledge, builds the local player from the welcome's `you` and adds the other players. `pending` holds promises for command requests. A socket close marks the sim disconnected and calls the optional `onDisconnect` hook; `send` only writes while the socket is open.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Remote player upsert",
+          "lineRange": [
+            98,
+            111
+          ],
+          "explanation": "`upsertRemote` creates or updates another player from host data. Before overwriting, it copies the current position and walk animation values into the `prev*` fields, which lets the renderer interpolate smoothly between the 20 Hz host snapshots instead of jumping.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Handling host messages",
+          "lineRange": [
+            113,
+            156
+          ],
+          "explanation": "State messages are stored for the next local tick, but some events are applied immediately. Block changes update the local world right away (or are queued via `importEdits` for unloaded chunks) so local physics sees new blocks. A teleport for self snaps position, clears velocity and fall distance, and records the id to acknowledge. Knockback is applied to local velocity because local physics owns movement. Command results resolve the matching pending request, chat calls the `onChat` hook, and `left` removes a player.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Applying the latest host state",
+          "lineRange": [
+            158,
+            199
+          ],
+          "explanation": "`applyState` consumes only the newest state once per local tick, discarding intermediate ones, which keeps interpolation smooth. It updates time and weather, upserts remote players, removes players no longer present and copies host-owned fields onto self. Mobs, projectiles and items are rebuilt as fresh maps each time, carrying the previous position into `prev*` fields so they also interpolate.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Local tick and movement report",
+          "lineRange": [
+            201,
+            231
+          ],
+          "explanation": "`step` replaces the full simulation step: it applies host state, loads chunks around the player, and waits while the area is not ready or the player is dead. It then runs the shared `stepPlayer` physics on the local player, keeps only movement events for local sounds, and sends a `tick` report with position, view, flags, raw input and the acknowledged teleport id. `drainEvents` merges local and network events so the audio and render code sees one stream, just like with a local Simulation.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Requests to the host",
+          "lineRange": [
+            233,
+            269
+          ],
+          "explanation": "These methods override Simulation methods so callers do not need to know they are online. `runCommand` sends a numbered request and returns a Promise resolved by the matching `commandResult`, with a 5-second fallback. `inventoryAction` predicts the result locally with `applyInventoryAction` so the screen reacts instantly, while the host's next state has the final word. Mode changes and `/kill` are routed through commands, so the host checks permissions and rules.",
+          "tourOrder": 13
+        }
+      ]
+    },
+    "src/core/serverMove.js": {
+      "overview": "Host-side validation of a client's per-tick movement report, modelled on Minecraft's `handleMovePlayer`. Clients run their own physics and report where they ended up; the host accepts the report after checks for stale teleports, invalid numbers, moving too quickly and moving through blocks, and otherwise asks for a snap-back. On acceptance it updates the host's copy of the player and derives jump, land and step events so other players hear them. It is the anti-cheat and consistency core of the multiplayer design in tour step 13.",
+      "sections": [
+        {
+          "title": "Thresholds and helpers",
+          "lineRange": [
+            1,
+            15
+          ],
+          "explanation": "`MOVE_CHECK` holds the tolerances taken from MC: 100 squared blocks of unexpected movement for \"moved too quickly\", 0.0625 squared blocks of horizontal error for \"moved wrongly\", and a batch cap of 5. The object is frozen so callers cannot tweak the rules at runtime. `finite` rejects NaN and Infinity values from a malformed or hostile client.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Pre-checks and speed limit",
+          "lineRange": [
+            17,
+            34
+          ],
+          "explanation": "Dead players' reports are ignored, and reports carrying an old teleport id are dropped until the client acknowledges the latest teleport, which prevents in-flight reports from undoing a /tp or respawn. Yaw is accepted and pitch is clamped. The speed check compares the squared distance moved against the squared velocity of the last accepted move, so a sudden jump far beyond recent movement triggers a snap-back.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Collision cross-check",
+          "lineRange": [
+            36,
+            48
+          ],
+          "explanation": "A jump event is emitted when the player leaves the ground moving up. The host then moves its own copy of the player's box with `collideBox` and compares the result with the client's claimed position on x and z only, because MC ignores the vertical difference here. A wrong move is only rejected if the destination box overlaps blocks and the player was not already stuck, and creative players are exempt, which tolerates small physics disagreements without allowing walking through walls.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Accepting the move",
+          "lineRange": [
+            50,
+            60
+          ],
+          "explanation": "On acceptance the previous position is saved for interpolation, the delta becomes the new velocity used by the next speed check, and the client's position and movement flags are copied. Flying is only honoured in creative mode, so a survival client cannot grant itself flight. Water contact is recomputed on the host rather than trusted.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Fall distance and landing",
+          "lineRange": [
+            62,
+            71
+          ],
+          "explanation": "Fall distance is accumulated from reported downward movement and reset when moving up, flying or in water, mirroring MC's `doCheckFallDamage`. When the player touches the ground after falling, a `land` event with the distance is emitted, which the simulation uses for fall damage and clients use for landing sounds.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Footsteps and walk animation",
+          "lineRange": [
+            73,
+            83
+          ],
+          "explanation": "On the ground, walked distance grows by 0.6 times horizontal movement and a `step` event fires each time it passes the next whole number, the same rule as Entity.move. These events let other players hear footsteps. `updateWalkAnimation` keeps the shared limb animation state current so remote clients can draw walking players.",
+          "tourOrder": 13
+        }
+      ]
+    },
+    "test/helpers.js": {
+      "overview": "Shared fixtures for the node:test suites. It provides an empty world generator, a flat-world simulation factory with one player standing at y=5, and a `run` helper that steps the simulation for n ticks with a fixed input and collects events. These keep the physics and gameplay tests short and deterministic, as described in tour step 14.",
+      "sections": [
+        {
+          "title": "Empty generator",
+          "lineRange": [
+            1,
+            10
+          ],
+          "explanation": "`EmptyGenerator` implements the generator interface with no blocks at all, and `columnTop` reports y=0 air. Tests use it where terrain would interfere, for example measuring terminal velocity during an unobstructed fall.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Flat world factory",
+          "lineRange": [
+            12,
+            18
+          ],
+          "explanation": "`flatSim` builds a Simulation on a `FlatGenerator(4)` grass world, so the surface is at y=4 and a standing player has y=5. A large `chunksPerTick` and a single `step()` load the whole small area at once, so tests start on solid ground. Position, mode and generator can be overridden.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Tick runner",
+          "lineRange": [
+            20,
+            29
+          ],
+          "explanation": "`run` sets one input for a player, steps n ticks and returns every drained event. Because the simulation runs at fixed ticks with no wall-clock dependence, tests can reason in exact tick counts like the reference values in the notes.",
+          "tourOrder": 14
+        }
+      ]
+    },
+    "test/physics.test.js": {
+      "overview": "Checks the player movement model against reference numbers from NOTES.md section 3.2: walk, sprint and sneak speeds, jump apex, terminal velocity, wall collision and sliding, ledge guarding while crouching, and sprint triggering rules. It also runs a long randomized fuzz test over real terrain asserting the player never ends up inside a block. This is the main example of the reference-value testing approach in tour step 14.",
+      "sections": [
+        {
+          "title": "Setup and tolerance helper",
+          "lineRange": [
+            1,
+            19
+          ],
+          "explanation": "`near` asserts a value is within a tolerance and prints expected and actual values on failure. `EAST` encodes the yaw convention from player.js, where -PI/2 faces +X. The first test is a sanity check that an idle player settles exactly at y=5 and is on the ground.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Ground speeds",
+          "lineRange": [
+            21,
+            44
+          ],
+          "explanation": "Each speed test first runs 40 ticks to reach steady state, then measures distance over 20 ticks. Walking must be about 0.2159 blocks per tick, sprinting about 0.2806 and sneaking about 0.0648, each within 0.001. Measuring after acceleration isolates the terminal speed that the reference numbers describe.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Jumping and step height",
+          "lineRange": [
+            46,
+            71
+          ],
+          "explanation": "The jump test presses jump for a single tick and records the highest point, which must be about 1.2522 blocks, and checks the player lands exactly back on y=5. The next test builds a one-block step that the player can jump onto and a two-block wall that stops it with the bounding box exactly 0.3 blocks (half the player width) from the wall face.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Falling and wall collisions",
+          "lineRange": [
+            73,
+            107
+          ],
+          "explanation": "In an empty world a player dropped from very high must reach a terminal speed of about 3.92 blocks per tick. Walking into a wall must stop at x=3.7 with `horizontalCollision` set and zero x velocity, and moving diagonally into a wall must keep sliding along it. The ledge test removes ground ahead and checks that sneaking stops at the edge while normal walking falls off.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Randomized collision fuzz",
+          "lineRange": [
+            109,
+            129
+          ],
+          "explanation": "This test runs 3000 ticks on generated terrain with inputs changed every 15 ticks from a seeded Park-Miller generator, so failures are reproducible. After every tick it asserts the position is finite and the player's box overlaps no solid block. It catches collision edge cases that hand-written scenarios would miss.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Sprint triggering rules",
+          "lineRange": [
+            131,
+            156
+          ],
+          "explanation": "These tests pin down when sprinting starts and stops: a second forward tap within 7 ticks starts it, releasing forward ends it, a tap after the window does nothing, holding the sprint key starts it, and crouching cancels it. The exact tick counts make the timing window explicit.",
+          "tourOrder": 14
+        }
+      ]
+    },
+    "test/world.test.js": {
+      "overview": "Tests for the world layer: noise determinism, seed-reproducible chunk generation independent of load order, basic terrain features, `columnTop` consistency, edit persistence across unload and reload, block change events, raycasting and importing saved edits. Together they guarantee the property both saves and multiplayer depend on: the same seed plus the same edit list always reproduces the same world. Covered by tour step 14.",
+      "sections": [
+        {
+          "title": "Imports and noise determinism",
+          "lineRange": [
+            1,
+            22
+          ],
+          "explanation": "Two `Fbm` instances with the same seed must return identical samples, and over 5000 samples the values must stay within (-1, 1) while still spanning a range of more than 0.5. This catches both nondeterminism and a broken or flat noise function.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Seeded and order-independent generation",
+          "lineRange": [
+            24,
+            40
+          ],
+          "explanation": "The same seed must produce identical chunk blocks and a different seed must not. The load-order test loads a 5 by 5 area forwards in one world and backwards in another and requires identical chunks. This matters because trees can cross chunk borders, so a naive generator could produce different results depending on which neighbour was generated first.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Terrain features and columnTop",
+          "lineRange": [
+            42,
+            71
+          ],
+          "explanation": "Over an 8 by 8 chunk area the terrain must have bedrock at y=0, no water above sea level and at least some logs and water. The `columnTop` test checks the generator's fast surface query against a scan down the generated chunk, ignoring logs and leaves, so spawn finding and similar code can trust it without loading chunks.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Edits, events and raycast",
+          "lineRange": [
+            73,
+            115
+          ],
+          "explanation": "Edits must survive unloading and reloading a chunk, an unloaded chunk must read as air, and `exportEdits` must return exactly the changes. `setBlock` must emit one event carrying world, chunk and local coordinates and the cause (`playerId`), including correct handling of negative coordinates. The raycast test checks hit block, face normal and distance, and that rays beyond reach or into empty sky return null.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Importing saved edits",
+          "lineRange": [
+            117,
+            135
+          ],
+          "explanation": "Edits exported from one world and round-tripped through JSON are imported into another. Loaded chunks update immediately with one change event, unloaded chunks receive the edit when they load later, and entries with an invalid block id or out-of-range y are skipped. This is the same path used by both local saves and the multiplayer welcome message.",
+          "tourOrder": 14
+        }
+      ]
+    },
+    "test/multiplayer.test.js": {
+      "overview": "An end-to-end test of the multiplayer protocol. It starts a real host from tools/server.mjs on a random port with a temporary save directory and connects two minimal WebSocket clients that speak the same messages as the browser's RemoteSim. Subtests cover origin rejection, shared movement, block breaking, chat and commands, teleport acknowledgement, mobs, knockback privacy, weather, private state and save-and-rejoin. It ties together tour steps 13 and 14.",
+      "sections": [
+        {
+          "title": "Imports and test client",
+          "lineRange": [
+            1,
+            34
+          ],
+          "explanation": "`client` opens a WebSocket with an explicit Origin header, records every state, chat and command result, and tracks the teleport id and position from the welcome and from teleport events, just like RemoteSim. It sends a hello, waits for the welcome, and adds helpers: `tick` sends a movement report from the tracked position with the current teleport id. Node's built-in WebSocket is used, so the test needs no dependencies.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Host setup and origin check",
+          "lineRange": [
+            36,
+            59
+          ],
+          "explanation": "The host starts on port 0 with `fresh: true` and `quiet: true`, and `t.after` stops it and deletes the temporary directory. The first subtest verifies that a connection with a foreign Origin is rejected, confirming the hijacking protection in ws.mjs. Two players then join and must receive the right seed, different ids and different colours.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Shared movement and block changes",
+          "lineRange": [
+            61,
+            83
+          ],
+          "explanation": "Alice moves 0.2 blocks per tick for 10 ticks and Bob must see her at the final x with a non-zero walk animation speed, proving accepted movement reports reach other clients. Alice then mines straight down with a shovel and Bob must receive both the `blockChanged` and `blockBroken` events. The 55 ms sleeps roughly match the 50 ms host tick.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Chat, commands and teleports",
+          "lineRange": [
+            85,
+            105
+          ],
+          "explanation": "Chat must reach Bob, while the command result goes only to Alice, and the resulting time change must be visible in Bob's state. The teleport subtest has Bob /tp upward, then sends a stale report with an old teleport id and a low y; Alice must still see Bob at the teleport target, confirming serverMove.js ignores reports until the teleport is acknowledged.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Plants, mobs, knockback and weather",
+          "lineRange": [
+            107,
+            150
+          ],
+          "explanation": "These subtests manipulate `host.sim` directly. A dandelion placed at Alice's feet and broken must disappear for Bob with the old id in the event. Both clients must see the same mob ids of known types. A zombie placed next to Alice must hurt her for 3 and send knockback only to her. A /weather command from one player must change weather for everyone.",
+          "tourOrder": 14
+        },
+        {
+          "title": "Privacy, rejoin and persistence",
+          "lineRange": [
+            152,
+            176
+          ],
+          "explanation": "Bob's state must include his own inventory and health while no entry in `players` exposes an inventory, verifying the public and private field split. Alice disconnects, a system chat announces it, and on rejoining with the same name she must reappear exactly where she left. Finally the host saves and the test reads the JSON file from disk to confirm edits and both players were written.",
+          "tourOrder": 14
+        }
+      ]
+    },
+    "src/render/icons.js": {
+      "overview": "Produces cached 2D canvas icons for any item, drawing isometric cube icons for blocks and procedural icons for tools and materials.",
+      "sections": []
+    },
+    "src/render/itemEntities.js": {
+      "overview": "Renders dropped item entities as small textured cubes or flat icons with bobbing, spinning, and stack-size copies modeled on the reference item renderer.",
+      "sections": []
+    },
+    "src/render/particles.js": {
+      "overview": "Block-debris particle system for breaking and mining, sampling colors from the block's texture tile and reacting to simulation events.",
+      "sections": []
+    },
+    "src/render/playerModel.js": {
+      "overview": "Original blocky \"Rover\" explorer character model with color palettes, humanoid walk and swing animation, and floating name tags for third-person and remote players.",
+      "sections": []
+    },
+    "test/commands.test.js": {
+      "overview": "Node test suite for slash commands (/gamemode, /tp, /time, /gravity), coordinate and time parsing, and day-timeline sky brightness and celestial motion.",
+      "sections": []
+    },
+    "src/core/inventoryActions.js": {
+      "overview": "Applies inventory screen actions (pickup clicks, shift quick-move, hotbar swaps, throwing stacks) on the simulation, following the game's container menu click rules.",
+      "sections": []
+    },
+    "test/health.test.js": {
+      "overview": "Node test suite covering fall damage, hurt cooldowns, exhaustion, regeneration, starvation, eating and /kill behavior.",
+      "sections": []
+    },
+    "test/items.test.js": {
+      "overview": "Node test suite for loot tables, item entity drops, pickup delay, item physics, despawn, merging, inventory adding and block placement consumption.",
+      "sections": []
+    },
+    "test/hostiles.test.js": {
+      "overview": "Tests hostile mob behaviour: darkness spawning rules, zombie melee with knockback, skeleton arrows, creeper fuse/explosion/defuse, player attacks with hurt cooldown, daylight burning and /summon.",
+      "sections": []
+    },
+    "test/mobs.test.js": {
+      "overview": "Tests passive animal mobs: pig spawning on grass, wandering and cliff avoidance, and farm-animal spawn weights and stats for cows, sheep and chickens.",
+      "sections": []
+    },
+    "test/plants.test.js": {
+      "overview": "Tests plant generation and behaviour: plants on grass only, deterministic placement, no collision, instant breaking, flower drops, popping off unsupported plants and placement rules.",
+      "sections": []
+    },
+    "test/structures.test.js": {
+      "overview": "Tests desert well structure generation: rarity of about one in 1000 chunks, placement requirements on surface sand, and deterministic chunk-local generation across clients.",
+      "sections": []
+    },
+    "test/well-multiplayer.test.js": {
+      "overview": "Integration test spinning up the LAN server and two WebSocket clients to verify both see the same generated well and that mining it syncs between players.",
+      "sections": []
+    },
+    "test/animation.test.js": {
+      "overview": "Tests arm-swing and walk-animation timing: a click swings for 6 ticks, held attack re-swings every 3 ticks, and walk animation speed ramps up and decays.",
+      "sections": []
+    },
+    "test/flight.test.js": {
+      "overview": "Tests creative-mode flight: double-tap-jump toggling within a 7-tick window, survival restrictions, MC-accurate flying speeds, Shift descent, landing, and the /attribute gravity command.",
+      "sections": []
+    },
+    "test/interaction.test.js": {
+      "overview": "Tests block breaking and placing rules: break times by hand vs tool, airborne mining penalty, unbreakable bedrock, crack stages, creative cooldown, placement faces, and reach limit.",
+      "sections": []
+    },
+    "test/inventoryActions.test.js": {
+      "overview": "Tests inventory UI actions: left/right click stack handling, merging to max stack size, shift-click and number-key moves, dropping/throwing items, closing with a cursor stack, creative palette, and dropping on death.",
+      "sections": []
+    },
+    "test/serverMove.test.js": {
+      "overview": "Tests host-side validation of client-reported movement in multiplayer: 'moved too quickly' / 'moved wrongly' rejection with teleports, host-computed fall damage, jump detection, queued input driving breaking, and /tp confirmation.",
+      "sections": []
+    },
+    "test/weather.test.js": {
+      "overview": "Tests the weather cycle: clear/rain durations and level ramp rates, the /weather command, and rain dimming sky light.",
+      "sections": []
+    },
+    "src/client/chat.js": {
+      "overview": "Chat/command-line UI opened with T or /, which sends slash-commands to the simulation, shows chat lines, keeps input history, and fades messages after 10 seconds.",
+      "sections": []
+    }
+  }
+}
